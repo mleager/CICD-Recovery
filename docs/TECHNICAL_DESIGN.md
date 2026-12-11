@@ -119,7 +119,7 @@ The migrate Job uses the same image and security context, with `DATABASE_URL` fo
 ```yaml
 spec:
   source:
-    repoURL: https://github.com/mleager/02-cicd-recovery   # or the in-cluster mirror (local mode)
+    repoURL: https://github.com/mleager/CICD-Recovery   # or the in-cluster mirror (local mode)
     targetRevision: main
     path: deploy/charts/ecom
     helm:
