@@ -1,0 +1,18 @@
+# Lab state and generated material
+.cache/
+evidence/**/raw/
+*.kubeconfig
+kubeconfig*
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+
+# Portfolio-wide strategy, kept local
+docs/PORTFOLIO_MASTER_CONTEXT.md

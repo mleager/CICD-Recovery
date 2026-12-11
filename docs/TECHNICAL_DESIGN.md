@@ -1,0 +1,173 @@
+# Technical design
+
+**Status:** Design accepted (2026-12-11). This is how the repository, the lab and the chart are built. Exact tool and chart versions are chosen in the milestone that introduces them, following the pinning rule (NFR-002), and recorded in `versions.env`.
+
+## Repository layout
+
+```text
+.github/workflows/      ci.yml, promote.yml, deployment-events.yml, scenarios.yml
+deploy/
+  charts/ecom/          the application chart (Argo CD manages it)
+  charts/lab-data/      PostgreSQL, Mailpit, db-bootstrap, certificates (lab-up installs it)
+  envs/production/
+    values.yaml         the desired state; promotions change only image.*
+  argocd/
+    application.yaml    the one Application
+    notifications.yaml  webhook service, templates, triggers (ADR-0010)
+lab/
+  kind.yaml             cluster definition
+  platform/             Helm values for cert-manager, Argo CD, Argo Rollouts, kube-prometheus-stack
+  traffic/              k6 scripts: seed.js, traffic.js
+  dashboards/           Grafana dashboard JSON
+scripts/                lab-up.sh, lab-down.sh, lab-reset-db.sh, scenario.sh, compat-check.sh,
+                        evidence.sh, policy-check.sh, lib/
+scenarios/              faulty-release/, failing-health/, unsafe-migration/, expand-contract/
+                        each: run.sh (stage), check.sh (assert), README.md
+evidence/               one folder per scenario run (raw/ is gitignored)
+versions.env            every pinned version and digest in one place
+Makefile
+```
+
+## Make targets
+
+| Target | Does |
+|---|---|
+| `lab-up` | Check prerequisites (Docker, kind, kubectl, helm, k6 image), create the cluster, install the platform and data, deploy the baseline, seed the catalog, start traffic, wait for `Healthy`. Idempotent |
+| `lab-down` | `kind delete cluster`, then confirm that no container, volume or network is left (NFR-007) |
+| `test` | The same checks as the `ci` workflow, run locally |
+| `scenario-run SCENARIO=<name>` | Reset the database, stage the scenario, wait for the outcome, run its `check.sh`, export the evidence. A non-zero exit means the expected outcome didn't happen |
+| `lab-reset-db` | Restore the baseline database ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#lab-database-reset)) |
+| `compat-check TARGET=<repo>@<digest>` | The rollback compatibility check |
+| `evidence SCENARIO=<name>` | Export evidence for the current state without running anything |
+| `ui` | Port-forward Argo CD, Grafana, Prometheus and Mailpit, and print their local addresses |
+
+### Scenario staging without GitHub
+
+A reviewer without push rights to this repository can't merge PRs, but Argo CD tracks `main` on GitHub. So `scenario.sh` has two modes:
+
+| Mode | How the change reaches Argo CD | Used by |
+|---|---|---|
+| `gitops` (default for the maintainer) | Run `promote`, approve it, merge the PR | The real pipeline evidence |
+| `local` (default without a token, and in CI) | `lab-up` also runs an in-cluster Git server (a single pinned `gitea` or `git-http-backend` pod) holding a mirror of this repository. Argo CD tracks it. `scenario.sh` commits the values change to that mirror | Reproducing scenarios on any machine (NFR-009) |
+
+Everything downstream of Git (sync, migration, canary, analysis, abort) is identical in both modes. The difference is recorded in each evidence bundle.
+
+## kind cluster
+
+`lab/kind.yaml`: one control-plane node and two workers, with the node image pinned by digest.
+- **Host port:** `127.0.0.1:8443` maps to NodePort 30443 on the control-plane node.
+- **Networking:** the default CNI, kindnet, with NetworkPolicy enforcement. It is supported since kind 0.24, and Milestone 3 confirms it before SEC-006 relies on it.
+- **Storage:** the bundled local-path provisioner.
+
+## Platform (installed by `lab-up`)
+
+| Component | Install | Notes |
+|---|---|---|
+| cert-manager | Helm | `selfsigned` ClusterIssuer, which signs the `lab-ca` Certificate (a CA), which backs the `lab-ca` ClusterIssuer. The CA bundle is copied into the `lab-ca-bundle` ConfigMap in `ecom` and `lab` |
+| Argo CD | Helm | No Dex and no ApplicationSet controller. The admin password is printed once by `make ui`. Notifications controller on, with the webhook service from `deploy/argocd/notifications.yaml` |
+| Argo Rollouts | Helm | Controller plus CRDs. The `kubectl argo rollouts` plugin is required on the workstation |
+| kube-prometheus-stack | Helm | Prometheus and Grafana; Alertmanager off; node-exporter off. Retention is 24 h, which is enough for a scenario and its export. Grafana loads `lab/dashboards/` |
+| lab-data chart | Helm | PostgreSQL 16 StatefulSet with TLS and a persistent volume, `db-bootstrap` Job, Mailpit, Secrets |
+| Traffic | Plain manifests | `seed` Job, then a `traffic` Deployment running k6 (FR-028) |
+
+## `ecom` chart
+
+### Templates
+
+| Template | Contents |
+|---|---|
+| `rollout.yaml` | `Rollout`, using the strategy in [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md#rollout) and a background analysis referencing `ecom-canary` |
+| `analysis-template.yaml` | `AnalysisTemplate ecom-canary`, with the metrics from RELEASE_STRATEGY.md and the Prometheus address as a value |
+| `service.yaml` | `Service ecom`: NodePort 30443 to 8443. The metrics port is **not** exposed |
+| `migrate-job.yaml` | PreSync hook, `hook-delete-policy: BeforeHookCreation,HookSucceeded`, `backoffLimit: 0`, runs `migrate up` |
+| `podmonitor.yaml` | Scrapes port 9464 and relabels `rollouts-pod-template-hash` into `rollouts_pod_template_hash` |
+| `networkpolicy.yaml` | Default deny in `ecom`; then the allows listed under SECURITY.md |
+| `pdb.yaml` | `minAvailable: 4` |
+
+### Values (`deploy/envs/production/values.yaml`)
+
+```yaml
+image:
+  repository: ghcr.io/mleager/ecom-base   # changed only by promote
+  version: 1.0.0
+  digest: sha256:00fc40884c550acadb2c577ad57af0d06d74329a13946704fd8ef87ac46e3d57
+  variant: base
+config:
+  frontendOrigin: https://localhost:8443
+  databaseCAConfigMap: lab-ca-bundle      # the failing-health scenario points this elsewhere
+  poolMaxConns: 10
+replicas: 5
+```
+
+The chart renders `image: <repository>@<digest>`. The version and variant become pod labels and annotations, never part of the image reference. The `policy` check rejects a values file without a digest.
+
+### Pod
+
+| Setting | Value |
+|---|---|
+| Environment | `APP_ENV=production`, `HTTP_ADDR=0.0.0.0:8443`, `FRONTEND_ORIGIN`, `STATIC_DIR=/app/dist`, `TLS_CERT_FILE`/`TLS_KEY_FILE` (from the cert-manager Secret), `SSL_CERT_FILE` (the CA bundle), `MAIL_MODE=smtp`, `SMTP_HOST=mailpit.ecom.svc`, `SMTP_PORT=1025`, `SMTP_TLS_MODE=starttls`, `MAIL_FROM`, `METRICS_ADDR=0.0.0.0:9464`, `RATE_LIMIT_STORE=postgres`, `OTEL_SERVICE_NAME=ecom-api` |
+| From Secrets | `DATABASE_URL` (the `ecom_app` role, `sslmode=verify-full`, `sslrootcert`, `pool_max_conns`), `JWT_SECRET_BASE64`, `SMTP_USERNAME`, `SMTP_PASSWORD` |
+| Probes | Readiness: `GET /health/ready`, HTTPS, every 5 s, failure threshold 3. Liveness: `GET /health/live`, HTTPS, every 10 s, failure threshold 3. Startup: `/health/live`, up to 30 s. The kubelet doesn't verify the certificate, which is fine for probes |
+| Security context | `runAsNonRoot`, UID/GID 65532, `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`, `seccompProfile: RuntimeDefault`, `automountServiceAccountToken: false` |
+| Resources | Requests 100m CPU and 128 Mi; limit 256 Mi of memory and no CPU limit. Calibrated in Milestone 3 |
+| Graceful stop | `terminationGracePeriodSeconds: 30`. The API drains on SIGTERM |
+
+The migrate Job uses the same image and security context, with `DATABASE_URL` for `ecom_migrator`.
+
+## Argo CD Application
+
+```yaml
+spec:
+  source:
+    repoURL: https://github.com/mleager/02-cicd-recovery   # or the in-cluster mirror (local mode)
+    targetRevision: main
+    path: deploy/charts/ecom
+    helm:
+      valueFiles: [../../envs/production/values.yaml]
+  destination: { namespace: ecom }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [ServerSideApply=true]
+```
+
+The polling interval is reduced to 60 s, so a merge reaches the cluster within about a minute without an inbound webhook. The Application tracks only the `ecom` chart. The lab-data release is never part of a sync ([ADR-0007](adr/0007-platform-by-script-app-by-argocd.md)).
+
+## Secrets
+
+| Secret | Keys | Created by | Read by |
+|---|---|---|---|
+| `postgres-admin` | password | `lab-up` (`openssl rand`) | PostgreSQL, `db-bootstrap` |
+| `ecom-db` | `app-url`, `migrator-url`, the role passwords | `lab-up` | API (`app-url`), migrate Job (`migrator-url`), `db-bootstrap` |
+| `ecom-app` | `jwt-secret-base64`, `smtp-username`, `smtp-password` | `lab-up` | API |
+| `ecom-tls`, `postgres-tls`, `mailpit-tls` | cert, key | cert-manager | Each component |
+| `argocd-notifications-secret` | `github-token` | `lab-up`, only if `GITHUB_STATUS_TOKEN` is set | Argo CD notifications |
+| `seed-admin` | email, password | `lab-up` | The seed Job |
+
+Values are generated once per cluster and never written to disk outside it. `lab-up` never prints them. The evidence exporter excludes `Secret` objects and redacts environment values from pod specs (SEC-005).
+
+## Seed and traffic
+
+- **`seed` Job** (k6 image, `seed.js`):
+  1. Register an operator user through the API.
+  2. Promote it with the documented operator SQL, run as `ecom_migrator` by a `psql` step (the pinned PostgreSQL image) in the same Job.
+  3. Create the 44 products and their stock.
+  4. Write the product IDs to a ConfigMap for the traffic generator.
+
+  It is idempotent: products are found by SKU.
+- **`traffic` Deployment** (k6, `traffic.js`): a `constant-arrival-rate` scenario at 20 requests per second, with the mix from [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md#lab-traffic). It sends `Origin: https://localhost:8443` and the CSRF header, trusts the lab CA, and runs until deleted. Its own metrics go to Prometheus through k6's remote-write output, so the dashboard shows the client's view next to the server's.
+
+## Evidence export
+
+`scripts/evidence.sh <scenario>` writes to `evidence/<UTC timestamp>-<scenario>/`:
+
+| File | Source |
+|---|---|
+| `summary.md` | Generated: image digests, versions, Git commits, mode, outcome, and the targets measured (NFR-004/005/006) |
+| `timeline.md` | Merged and sorted: PR merge, sync start and end, migration Job, every AnalysisRun measurement, abort or promote, revert merge |
+| `rollout.yaml`, `analysisruns.yaml`, `replicasets.yaml` | `kubectl get -o yaml`, with secrets and environment values redacted |
+| `argocd-history.json` | The Application's `status.history` and `operationState` |
+| `events.json` | Kubernetes events from `ecom`, sorted |
+| `metrics/*.json` | Prometheus range queries over the scenario window: error ratio and p95 by pod-template hash, requests by hash, service-wide error ratio |
+| `raw/` (gitignored) | Pod logs (JSON lines) |
+
+Graphs come from the Grafana dashboard: screenshots taken by hand or a rendering of the metric JSON. They are referenced from RESULTS.md, never invented.

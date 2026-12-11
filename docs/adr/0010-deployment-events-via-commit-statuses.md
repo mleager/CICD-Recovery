@@ -1,0 +1,66 @@
+# ADR-0010: Deployment events go to GitHub as commit statuses; a workflow reacts to them
+
+**Status:** Accepted (2026-12-11)
+
+## Context
+
+Two requirements need the cluster to tell GitHub what happened:
+- the deployment record in GitHub (FR-032)
+- an automatic revert pull request after an abort (FR-027)
+
+The cluster pulls and is never reached from outside (SEC-001), so it needs a credential that can write to GitHub. If that credential leaks, it must not be able to change what gets deployed.
+
+Some facts that shape the design:
+
+- **Argo CD notifications know the synced Git revision** (`app.status.operationState.syncResult.revision`). They have triggers for sync running, sync failed, deployed (synced and healthy) and health degraded. An aborted Rollout makes the Application `Degraded`.
+- **Argo CD's built-in `github` notification service only accepts GitHub App credentials.** Its generic `webhook` service can call any REST endpoint with a token header. The Argo CD documentation shows this for setting a commit status.
+- **A commit status is addressed by commit SHA.** No lookup is needed, unlike a deployment status, which needs a deployment ID.
+- **GitHub starts workflows for `status` events that a personal access token creates.** It doesn't for events created by `GITHUB_TOKEN`.
+
+## Decision
+
+- **Argo CD notifications use the `webhook` service** to post commit statuses on the synced revision of this repository, under the context `deploy/production`:
+
+  | Argo CD trigger | Commit status | Meaning |
+  |---|---|---|
+  | `on-sync-running` | `pending` | Migration and rollout started |
+  | `on-sync-failed` | `error` | For example, the migration Job failed |
+  | `on-deployed` | `success` | Synced and healthy: the canary was promoted |
+  | `on-health-degraded` | `failure` | The rollout aborted, or a deployed version became unhealthy |
+
+- **A `deployment-events` workflow in this repository runs `on: status`.** It handles only the `deploy/production` context, and runs with its own `GITHUB_TOKEN`:
+  - For every status, it mirrors the event into a GitHub Deployment for the `production` environment. This gives the Environments page a history (`deployments: write`).
+  - On `failure`, it opens a revert pull request for the commit that introduced the failing digest (FR-027). The revert goes through the same required checks, and you merge it.
+- **The cluster's token is a fine-grained personal access token** with exactly:
+
+  | Setting | Value |
+  |---|---|
+  | Resource owner | `mleager` |
+  | Repository access | Only `02-cicd-recovery` |
+  | Repository permissions | **Commit statuses: Read and write**. Metadata: Read is added automatically |
+  | Account permissions | None |
+  | Expiration | 90 days or less |
+
+- **The lab works without the token.** `lab-up` reads it once from an environment variable, if one is set, into the `argocd-notifications-secret` Secret. Without it, notifications are off, and rollouts, aborts and the evidence export still work. A reviewer can run every scenario without one.
+
+## Alternatives
+
+- **`repository_dispatch` from the cluster.** This works, but the token needs **Contents: write**, which can also push branches and tags.
+- **GitHub Deployments written from the cluster.** Each deployment status needs the deployment ID, which a notification template can't look up.
+- **A GitHub App.** Short-lived installation tokens and no personal token at all, but more setup: create, install and store a private key. It could replace the PAT later without changing the flow.
+- **Argo Rollouts notifications.** They see abort events directly, but the Rollout doesn't carry the Git revision, so the status couldn't be attached to the right commit without an extra annotation.
+
+## Rationale
+
+The token can't change code, configuration or deployments; it can only label commits. Everything that does change something (the revert PR, GitHub Deployments) runs in a workflow with its own scoped `GITHUB_TOKEN`, and still goes through review. A leaked token could write misleading statuses, but couldn't deploy anything.
+
+## Consequences
+
+- Statuses and Deployments give a GitHub-side record of every sync: what was deployed, when, and how it ended. This complements the evidence export (FR-031).
+- A revert PR opened with `GITHUB_TOKEN` doesn't start other workflows. The required checks have to be started some other way, the same issue as ADR-0005. The choice goes in TECHNICAL_DESIGN.md.
+- `on-health-degraded` also fires for problems that aren't rollouts, for example PostgreSQL going down. Before it opens a revert, the workflow checks that the failing commit changed the image values.
+
+## Risks
+
+- **The token expires** and notifications stop silently. Mitigation: `lab-up` warns when the token is missing or invalid, and the runbook lists how to renew it.
+- **The trigger behaviour is GitHub's** (workflows started by statuses a PAT creates) and Argo CD's (the webhook template). It will be checked in the first implementation milestone before anything depends on it.

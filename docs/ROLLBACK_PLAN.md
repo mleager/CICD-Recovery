@@ -1,0 +1,105 @@
+# Rollback plan
+
+**Status:** Design accepted (2026-12-11). This covers how to get back to a working state after a bad release, and when going back is the wrong move. The release mechanics are in [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md).
+
+## Three different things called "rollback"
+
+| Action | What it changes | Speed | Who does it |
+|---|---|---|---|
+| **Abort** | Running pods: the canary is scaled to 0 and stable takes all traffic | Seconds; automatic | Argo Rollouts, on a failed analysis or a missed deadline |
+| **App rollback** | Desired state: a revert PR restores the previous digest, and Argo CD rolls it out as a canary | Minutes; needs a merge | The `deployment-events` workflow opens the PR; you merge it |
+| **Database recovery** | Schema or data: a forward repair migration, or a restore | Minutes to hours; may lose data | An operator; restores belong to Project 3 |
+
+An abort contains an incident, and an app rollback makes Git match reality again. **Neither touches the database.** A migration that ran in PreSync stays applied after an abort and after a revert. When rolling back gives the wrong result, it's almost always because someone assumed otherwise.
+
+## Decision guide
+
+```mermaid
+flowchart TD
+  start([Rollout aborted, or a bad release is live]) --> q1{Did the release<br/>apply migrations?}
+  q1 -->|no| rb[App rollback:<br/>merge the revert PR]
+  q1 -->|yes| q2{Compatibility check:<br/>does the previous release<br/>work on the live schema?}
+  q2 -->|yes| rb
+  q2 -->|no| q3{Does the new release<br/>work on the live schema?}
+  q3 -->|yes| fwd[Roll forward:<br/>promote the new release fully]
+  q3 -->|no| q4{Can a forward migration<br/>restore compatibility<br/>without data loss?}
+  q4 -->|yes| repair[Forward repair migration,<br/>then app rollback]
+  q4 -->|no| restore[Database recovery:<br/>restore, accept data loss<br/>Project 3]
+```
+
+## Compatibility check
+
+`make compat-check TARGET=<repository>@<digest>` runs on the workstation, never in Actions (SEC-001).
+
+1. **Live schema.** It runs `migrate status` as a short-lived Job with the *currently deployed* image and the migrator role, and reads `version` from the summary line.
+2. **Target labels.** It reads the target image's `schema.minimum` and `schema.latest`.
+3. **Releases since the target.** It walks `git log` on `deploy/envs/production/values.yaml` back to the commit that last deployed the target. For every release deployed since then, it reads that image's `schema.breaks-below`.
+4. **Verdict.** The target is compatible when:
+   - `target.minimum ≤ live`, so the release becomes ready at all; and
+   - for every later release R that declares `breaks-below`: `target.latest ≥ R.breaks-below`, so no later migration removed something the target needs.
+5. **Output.** It prints the verdict and the reasoning as JSON. The revert PR links the result.
+
+The check is only as good as the `breaks-below` declarations. An undeclared contract migration passes the check. That gap is the unsafe-migration scenario, and the reason the service-wide error guard exists.
+
+## Runbooks per scenario
+
+### Faulty release (`ecom-cicd-errors`)
+
+No migrations, so this is a plain app rollback.
+
+1. Confirm the abort: the Rollout is `Degraded` and the AnalysisRun shows `canary-error-ratio` failing.
+2. Confirm containment: stable error ratio is back at baseline, and every serving pod runs the 1.0.0 digest.
+3. Run `make compat-check` against 1.0.0. It is compatible (live schema 16).
+4. Merge the revert PR. Argo CD syncs, the PreSync migration applies nothing, and the canary of 1.0.0 passes and is promoted.
+5. Export the evidence, then write the postmortem: the cause is the data-dependent bug; the action item is a test with realistic catalog data (a recommendation for Ecom-Base).
+
+### Failing health checks (configuration)
+
+The bad change is in the values only, so this is a plain app rollback.
+
+1. The canary pods show `live` 200 and `ready` 503. Their logs or a `/health/ready` probe point at the database TLS check.
+2. The progress deadline aborts the rollout. The canary never received traffic, so stable error ratio is unchanged.
+3. Merge the revert PR.
+
+### Unsafe migration
+
+This is where rolling back goes wrong.
+
+1. **What happened.**
+   - The PreSync Job applied migration 17, which renames `image_url` to `image_location`.
+   - The *stable* 1.0.0 pods immediately started failing catalog reads with SQLSTATE `42703`. Their `/health/ready` still returns 200, because the schema (17) is at or above their minimum (16).
+   - The canary, running the new code, works.
+2. **What the automation did.** `service-error-ratio` failed, so Argo Rollouts aborted. The abort sent 100% of traffic back to the broken stable pods, which made the outage worse. The automatic response was correct for releases and wrong for schema problems. That is the central finding of this scenario.
+3. **Decision, using the guide above.**
+   - **Compatibility check against 1.0.0:** incompatible. The variant's `breaks-below` is undeclared, but the live symptom makes the answer clear.
+   - **Does the new release work on schema 17?** Yes.
+   - **Fastest safe recovery: roll forward.** `kubectl argo rollouts retry rollout ecom`, followed at once by `kubectl argo rollouts promote ecom --full`, puts every pod on the variant, which works with the live schema. `--full` skips the remaining steps and the analysis. Otherwise the service-wide guard, still seeing the broken stable pods, would abort the rollout again. This is an operator override, recorded in the evidence with the reason.
+   - **Alternative: forward repair.** A migration that renames the column back would restore 1.0.0 without data loss, because a rename keeps the data. It would need its own image (`ecom-cicd-repair`) and the variant code would then break, so it isn't the first choice. It is documented as an option, not run.
+   - **Not appropriate: a database restore.** Writes since the migration would be lost, and the rename lost no data.
+4. **Afterwards.** Git still names the variant's digest, which now matches what's running. Retire the variant with a proper expand and contract (the next scenario), and add the promotion contract guard (FR-015).
+5. **Postmortem points.**
+   - Health checks can't detect schema incompatibility.
+   - An abort is unsafe once the schema has changed.
+   - The migration should have been split into expand and contract.
+   - `breaks-below` must be declared.
+   - The analysis should report *which* side is failing before acting. This is a candidate improvement for the AnalysisTemplate.
+
+### Expand and contract
+
+| Step | Live schema after it | Safe rollback target |
+|---|---|---|
+| Promote `cicd-expand` | 17 (expand) | 1.0.0 ✅: the trigger keeps `image_url` current |
+| Promote `cicd-contract` | 18 | `cicd-expand` ✅; 1.0.0 ❌ (`breaks-below: 17` is declared, so the compatibility check refuses it) |
+
+The scenario rolls back once from expand to 1.0.0 to show that it's safe, then promotes expand again, then contract.
+
+## Lab database reset
+
+Variant schemas conflict with each other: two different migration 17s. `make lab-reset-db` restores the database to the baseline before each scenario:
+1. Scale the Rollout to 0.
+2. Drop and recreate the database.
+3. Run `db-bootstrap`.
+4. Sync the baseline release, which runs `migrate up` to 16. `main` must already name 1.0.0; the scenario scripts check this first.
+5. Seed the catalog again.
+
+This is lab housekeeping, not a recovery procedure, and it is never part of a scenario's recovery steps.

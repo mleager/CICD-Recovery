@@ -1,0 +1,44 @@
+# Commerce Reliability Lab: Project 2, CI/CD recovery
+
+> **Status: design accepted, implementation not started.** No results exist yet. See [docs/](docs/README.md).
+
+A release passes every test, then fails real requests. This project builds the delivery pipeline that catches that on its own: it ships approved image digests through GitOps, exposes each release to a small share of traffic first, compares the new pods with the old ones using the application's own metrics, and aborts automatically when the new version is worse. It also shows when rolling back is *not* enough, because the database has already moved on.
+
+Every incident here is a deliberate simulation in a local kind cluster.
+
+## How it works
+
+| Stage | Where | What happens |
+|---|---|---|
+| Build | [Ecom-Base](https://github.com/mleager/Ecom-Base) | A release tag runs the tests, builds the image, scans it with Trivy, attests its provenance and pushes it to GHCR |
+| Promote | This repo | A workflow verifies the digest, waits for approval, then opens a pull request that changes the deployed digest |
+| Deploy | kind + Argo CD | Merging the PR changes the desired state. Argo CD runs the migration Job, then hands the new version to Argo Rollouts |
+| Analyse | Argo Rollouts + Prometheus | Canary vs stable: 5xx ratio and p95 latency, plus a service-wide error guard |
+| Contain | Argo Rollouts | A failed analysis or a canary that never becomes ready aborts the rollout; stable keeps serving |
+| Recover | This repo | A revert PR restores the previous digest, after a schema compatibility check |
+
+## Scenarios
+
+| Scenario | Fault | Expected outcome |
+|---|---|---|
+| Faulty release | `ecom-cicd-errors` variant image | Analysis fails and the rollout aborts automatically |
+| Failing health checks | A configuration change: the wrong database CA | The canary never becomes ready and the progress deadline aborts |
+| Unsafe migration | `ecom-cicd-migration` variant image | Rolling back the code doesn't help; the recovery is operational |
+| Expand and contract | `ecom-cicd-expand`, then `ecom-cicd-contract` | The schema changes with no errors, and rolling back stays safe |
+
+## Planned commands
+
+```bash
+make lab-up                            # kind cluster, platform, baseline release 1.0.0
+make test                              # this repository's checks
+make scenario-run SCENARIO=faulty-release
+make lab-down                          # removes everything
+```
+
+## Stack
+
+GitHub Actions · GHCR · Trivy · kind · Helm · Argo CD · Argo Rollouts · Prometheus · Grafana · cert-manager
+
+## Related projects
+
+- **Project 1, [Ecom-Base](https://github.com/mleager/Ecom-Base):** the application and its release images.
