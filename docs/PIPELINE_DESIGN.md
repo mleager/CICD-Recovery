@@ -9,7 +9,7 @@
 | `release` | Ecom-Base | Tag `base-v*` or `<variant>-v*` | A tested, scanned, attested image in GHCR, plus a GitHub Release with its digest |
 | `browser-tests` | Ecom-Base | Manual (`workflow_dispatch`) | The 348 Playwright tests against a real API |
 | `promote` | This repo | Manual (`workflow_dispatch`) | A verified, approved pull request that bumps the digest |
-| `ci` | This repo | Pull requests, pushes to `main`, `workflow_dispatch` | The required checks |
+| `ci` | This repo | Pull requests, pushes to `main` | The required checks |
 | `deployment-events` | This repo | `status` (context `deploy/production`) | GitHub Deployments; a revert PR after a failure |
 | `scenarios` | This repo | Manual | Every scenario on a kind cluster in Actions (FR-046, Could) |
 
@@ -54,20 +54,20 @@ Inputs: `repository` (for example `ecom-cicd-errors`), `version`, `digest` (`sha
 
 ```mermaid
 flowchart LR
-  i[inputs] --> v[verify] --> g{{production<br/>environment approval}} --> p[open PR] --> c[start ci on the PR branch]
+  i[inputs] --> v[verify] --> g{{production<br/>environment approval}} --> p[open PR] --> c[maintainer approves<br/>the ci run, then merges]
 ```
 
 | Job | Steps | Permissions |
 |---|---|---|
 | `verify` | 1. Input format: `repository` matches `^ecom-[a-z0-9-]+$`, `version` is a plain version, `digest` is `sha256:` plus 64 hex characters. 2. `docker buildx imagetools inspect ghcr.io/mleager/<repository>:<version>`: the tag must resolve to `digest`. 3. Labels: `version`, `variant` and `title` match the inputs; `source` is the Ecom-Base repository; read the schema labels. 4. `gh attestation verify oci://ghcr.io/mleager/<repository>@<digest> --repo mleager/Ecom-Base --signer-workflow mleager/Ecom-Base/.github/workflows/release.yml`. 5. Trivy rescan of the digest, failing on fixable CRITICAL. 6. **Contract guard (FR-015):** if `schema.breaks-below` is set and the release now in `values.yaml` has a lower `schema.latest`, stop. 7. Write a verification summary to the job summary and as an output | `contents: read`, `packages: read`, `attestations: read` |
 | `approve` | `environment: production` (required reviewer: the maintainer). No steps besides recording the approver from the run's metadata | none |
-| `open-pr` | Create branch `promote/<repository>-<version>-<short digest>`. Change only `image.*` in `deploy/envs/production/values.yaml`. Commit as `github-actions[bot]`, push, open the PR with the summary and approver in its body, label it `promotion`. Then `gh workflow run ci.yml --ref <branch>` | `contents: write`, `pull-requests: write`, `actions: write` |
+| `open-pr` | Create branch `promote/<repository>-<version>-<short digest>`. Change only `image.*` in `deploy/envs/production/values.yaml`. Commit as `github-actions[bot]`, push, open the PR with the summary and approver in its body, label it `promotion` | `contents: write`, `pull-requests: write` |
 
-The last step exists because a PR opened with `GITHUB_TOKEN` doesn't start `pull_request` workflows. `workflow_dispatch` is the documented exception, so `promote` starts `ci` itself. The check runs attach to the branch's head commit, which is the PR's head, so the required checks are satisfied without a GitHub App. The first milestone checks this before anything depends on it.
+Because the PR is opened with `GITHUB_TOKEN`, GitHub holds its `ci` run until the maintainer clicks **Approve workflows to run** on the PR. Starting `ci` with `workflow_dispatch` instead doesn't work: those runs don't satisfy required checks ([ADR-0005](adr/0005-promotion-approval-and-gitops.md#spike-result-2026-12-12)). The PR body reminds the maintainer to approve the run.
 
 ## This repo: `ci`
 
-Triggers: `pull_request`, `push` to `main`, `workflow_dispatch`. These are the required checks for `main`. Their names are stable because branch protection refers to them.
+Triggers: `pull_request`, `push` to `main`. These are the required checks for `main`. Their names are stable because branch protection refers to them.
 
 | Check | What it runs |
 |---|---|
@@ -87,7 +87,7 @@ Trigger: `on: status`. The workflow runs from `main` and returns at once unless 
 | State | Action | Permissions |
 |---|---|---|
 | `pending`, `success`, `error`, `failure` | Create or update the GitHub Deployment for that commit in the `production` environment, mapping the state | `deployments: write` |
-| `failure` | If the failing commit changed `image.*` and no open PR already reverts it: create branch `revert/<short sha>`, `git revert` the commit, open a PR labelled `rollback` that links the failed status and the run of the compatibility check, then `gh workflow run ci.yml --ref <branch>` | `contents: write`, `pull-requests: write`, `actions: write` |
+| `failure` | If the failing commit changed `image.*` and no open PR already reverts it: create branch `revert/<short sha>`, `git revert` the commit, open a PR labelled `rollback` that links the failed status and the run of the compatibility check. Its `ci` run waits for approval, as in `promote` | `contents: write`, `pull-requests: write` |
 
 A revert PR is never merged automatically. You merge it after the compatibility check ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md)). In the lab that check needs cluster access, so it runs as `make compat-check` on the workstation, never in Actions (SEC-001).
 

@@ -1,13 +1,13 @@
 # Required checks for main (PIPELINE_DESIGN.md). Job names are referenced by
-# branch protection, so they never change. workflow_dispatch lets promote and
-# deployment-events start these checks on PRs they open with GITHUB_TOKEN.
+# branch protection, so they never change. On PRs opened with GITHUB_TOKEN this
+# run waits for "Approve workflows to run" (ADR-0005). There is no
+# workflow_dispatch: those runs don't satisfy required checks.
 name: ci
 
 on:
   pull_request:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions: {}
 

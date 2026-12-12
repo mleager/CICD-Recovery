@@ -57,10 +57,14 @@ The token can't change code, configuration or deployments; it can only label com
 ## Consequences
 
 - Statuses and Deployments give a GitHub-side record of every sync: what was deployed, when, and how it ended. This complements the evidence export (FR-031).
-- A revert PR opened with `GITHUB_TOKEN` doesn't start other workflows. The required checks have to be started some other way, the same issue as ADR-0005. The choice goes in TECHNICAL_DESIGN.md.
+- A revert PR is opened with `GITHUB_TOKEN`, so its `ci` run waits until the maintainer clicks **Approve workflows to run**, as in [ADR-0005](0005-promotion-approval-and-gitops.md#spike-result-2026-12-12). Containment doesn't wait for it: the abort has already returned traffic to stable.
 - `on-health-degraded` also fires for problems that aren't rollouts, for example PostgreSQL going down. Before it opens a revert, the workflow checks that the failing commit changed the image values.
 
 ## Risks
 
 - **The token expires** and notifications stop silently. Mitigation: `lab-up` warns when the token is missing or invalid, and the runbook lists how to renew it.
-- **The trigger behaviour is GitHub's** (workflows started by statuses a PAT creates) and Argo CD's (the webhook template). It will be checked in the first implementation milestone before anything depends on it.
+- **The trigger behaviour is GitHub's** (workflows started by statuses a PAT creates) and Argo CD's (the webhook template). The GitHub half is confirmed below. The Argo CD half is checked at the start of milestone 3, before anything depends on it.
+
+## Spike result (2026-12-12)
+
+**Kept.** The maintainer posted a `deploy/production` status on `84a62ba` through the REST API with a fine-grained personal access token. It started an [`on: status` run](https://github.com/mleager/CICD-Recovery/actions/runs/49028297325) on `main` one second later.
