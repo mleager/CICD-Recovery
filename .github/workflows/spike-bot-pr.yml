@@ -1,0 +1,52 @@
+# Milestone 1, spike (a). Removed once its result is recorded in ADR-0005.
+# Question: can a PR opened with GITHUB_TOKEN get its required checks by
+# starting ci with workflow_dispatch on the PR branch?
+# Needs: Settings > Actions > General > "Allow GitHub Actions to create and
+# approve pull requests".
+name: spike-bot-pr
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: spike-bot-pr
+
+jobs:
+  open-pr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: spike/bot-pr-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Commit a marker on a new branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          mkdir -p spike
+          printf 'run %s\n' "$GITHUB_RUN_ID" > spike/bot-pr.txt
+          git add spike/bot-pr.txt
+          git commit -m "spike: bot PR marker (run $GITHUB_RUN_ID)"
+          git push origin "$BRANCH"
+      - name: Open the PR
+        run: |
+          gh pr create --base main --head "$BRANCH" \
+            --title "Spike (a): bot-opened PR, run $GITHUB_RUN_ID" \
+            --body "Milestone 1 spike. Close without merging."
+      - name: Start ci on the PR branch
+        run: gh workflow run ci.yml --ref "$BRANCH"
+      - name: Summary
+        run: |
+          {
+            echo "### Spike (a)"
+            echo "Branch \`$BRANCH\`, head \`$(git rev-parse HEAD)\`."
+            echo "Expected: the PR shows lint and policy checks from a workflow_dispatch run of ci."
+          } >> "$GITHUB_STEP_SUMMARY"

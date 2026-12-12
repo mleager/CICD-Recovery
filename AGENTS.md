@@ -1,6 +1,15 @@
 # Agent guide
 
-Project 2 of the Commerce Reliability Lab: the delivery pipeline for the Ecom-Base application. That covers promotion of verified image digests, GitOps deployment to a local kind cluster, Argo Rollouts canary analysis, automatic abort, rollback and deployment records. The project is in **design**. Start with [docs/README.md](docs/README.md).
+Project 2 of the Commerce Reliability Lab: the delivery pipeline for the Ecom-Base application. That covers promotion of verified image digests, GitOps deployment to a local kind cluster, Argo Rollouts canary analysis, automatic abort, rollback and deployment records. The design is accepted and implementation follows [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md). Start with [docs/README.md](docs/README.md).
+
+## Commands
+
+| Purpose | Command |
+|---|---|
+| All checks (same as the `ci` workflow) | `make test` |
+| One check | `make lint`, `make policy` |
+
+Check tools run from images pinned in `versions.env`; Docker is the only local requirement so far. A new tool goes into `versions.env` with its version, release date and digest.
 
 ## Rules that must hold
 

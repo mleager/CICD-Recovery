@@ -36,7 +36,7 @@ Some facts that shape the design:
   | Setting | Value |
   |---|---|
   | Resource owner | `mleager` |
-  | Repository access | Only `02-cicd-recovery` |
+  | Repository access | Only `CICD-Recovery` |
   | Repository permissions | **Commit statuses: Read and write**. Metadata: Read is added automatically |
   | Account permissions | None |
   | Expiration | 90 days or less |

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Repository policy (SEC-002, SEC-003, NFR-002):
+#   - every workflow sets top-level permissions and pins actions to a commit SHA
+#   - every image reference is pinned by digest, and nothing uses :latest
+# Later milestones add the rendered-manifest checks (pod security, metrics port).
+set -euo pipefail
+source "$(dirname "$0")/lib/common.sh"
+cd "$ROOT"
+
+errors=0
+bad() { printf 'POLICY: %s\n' "$*" >&2; errors=$((errors + 1)); }
+
+# Workflows: permissions and pinned actions.
+for wf in .github/workflows/*.yml; do
+  [[ -e $wf ]] || continue
+  grep -qE '^permissions:' "$wf" || bad "$wf: no top-level permissions"
+  while IFS= read -r ref; do
+    [[ $ref == ./* ]] && continue
+    [[ $ref =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$ ]] || bad "$wf: action not pinned to a commit SHA: $ref"
+  done < <(sed -nE 's/^[[:space:]-]*uses:[[:space:]]*([^[:space:]#]+).*/\1/p' "$wf")
+done
+
+# versions.env: every image is pinned by digest.
+while IFS='=' read -r key value; do
+  [[ $key =~ _IMAGE$ ]] || continue
+  [[ $value =~ @sha256:[0-9a-f]{64}$ ]] || bad "versions.env: $key is not pinned by digest"
+done < <(grep -E '^[A-Z0-9_]+=' versions.env)
+
+# YAML outside workflows: every image: line is pinned by digest.
+while IFS= read -r hit; do
+  bad "image not pinned by digest: $hit"
+done < <(git ls-files --cached --others --exclude-standard -- '*.yaml' '*.yml' \
+  | grep -v '^\.github/' \
+  | xargs -r grep -nE '^[[:space:]-]*image:[[:space:]]*[^[:space:]{]' \
+  | grep -vE '@sha256:[0-9a-f]{64}' || true)
+
+# Nothing anywhere refers to :latest.
+while IFS= read -r hit; do
+  bad "uses :latest: $hit"
+done < <(git ls-files --cached --others --exclude-standard -- '*.yaml' '*.yml' '*.env' '*.sh' Makefile \
+  | xargs -r grep -nE '[a-z0-9]:latest([^a-z0-9-]|$)' | grep -v 'scripts/policy-check.sh' || true)
+
+((errors == 0)) || fail "$errors policy violation(s)"
+info 'policy passed'

@@ -71,12 +71,14 @@ Triggers: `pull_request`, `push` to `main`, `workflow_dispatch`. These are the r
 
 | Check | What it runs |
 |---|---|
-| `lint` | `actionlint`, `shellcheck` on `scripts/`, `yamllint`, `helm lint` on every chart |
+| `lint` | `actionlint` (it also runs shellcheck on `run:` blocks), `shellcheck` on every `*.sh`, and from milestone 3 `helm lint` on every chart. YAML syntax is covered by actionlint, helm and kubeconform, so there's no separate yamllint |
 | `render` | `helm template` of the `ecom` chart with the production values, validated with `kubeconform` against Kubernetes and the Argo Rollouts / Argo CD / monitoring CRD schemas |
 | `policy` | `scripts/policy-check.sh` on the rendered manifests and lab files: every `image:` is pinned by digest (SEC-003), no `latest`, the pod security settings of SEC-006 are present, and the metrics port isn't exposed by any Service other than the PodMonitor's. On a promotion PR it also checks that the diff touches only `image.*` |
 | `analysis-queries` | `promtool` checks the PromQL in the AnalysisTemplates for syntax. The real test is in the lab ([TEST_PLAN.md](TEST_PLAN.md)) |
 
-Branch protection on `main`: pull requests required; required checks `lint`, `render`, `policy` and `analysis-queries`; no force pushes; the rule applies to administrators too. Because there is only one maintainer, approving reviews aren't required: the `promote` Environment approval is the review step ([ADR-0005](adr/0005-promotion-approval-and-gitops.md)).
+Every check runs its tool from an image pinned by digest in `versions.env` (`make test` locally, the same targets in `ci`), so local and CI results match.
+
+Branch protection on `main`: pull requests required; required checks `lint` and `policy` from milestone 1, plus `render` (milestone 3) and `analysis-queries` (milestone 4) once they exist; no force pushes; the rule applies to administrators too. Because there is only one maintainer, approving reviews aren't required: the `promote` Environment approval is the review step ([ADR-0005](adr/0005-promotion-approval-and-gitops.md)).
 
 ## This repo: `deployment-events`
 

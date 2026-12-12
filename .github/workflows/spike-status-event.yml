@@ -1,0 +1,29 @@
+# Milestone 1, spike (b). Removed once its result is recorded in ADR-0010.
+# Question: does a commit status created with a fine-grained PAT start an
+# on: status workflow? (Statuses created with GITHUB_TOKEN never do.)
+name: spike-status-event
+
+on:
+  status:
+
+permissions: {}
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Record the event
+        env:
+          CONTEXT: ${{ github.event.context }}
+          STATE: ${{ github.event.state }}
+          SHA: ${{ github.event.sha }}
+          SENDER: ${{ github.event.sender.login }}
+          DESCRIPTION: ${{ github.event.description }}
+        run: |
+          {
+            echo "### Spike (b): status event received"
+            echo "| context | state | sha | sender | description |"
+            echo "|---|---|---|---|---|"
+            echo "| $CONTEXT | $STATE | $SHA | $SENDER | $DESCRIPTION |"
+          } >> "$GITHUB_STEP_SUMMARY"
