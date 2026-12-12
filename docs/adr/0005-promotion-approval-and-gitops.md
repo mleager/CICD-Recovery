@@ -33,8 +33,19 @@ The Environment gate records who approved and when, and works for a single maint
 ## Consequences
 
 - Both repositories must be public: Environment required reviewers are free only on public repositories.
-- The workflow needs `contents: write` and `pull-requests: write`. The PR is opened with the workflow's `GITHUB_TOKEN`, so it doesn't trigger other workflows. The required checks are therefore started from the promotion workflow itself, or a GitHub App token is used instead. The choice goes in TECHNICAL_DESIGN.md.
+- The workflow needs `contents: write` and `pull-requests: write`. The PR is opened with the workflow's `GITHUB_TOKEN`, so GitHub creates its `ci` run but holds it until someone with write access clicks **Approve workflows to run** on the PR. The maintainer does that before merging (see the spike result below).
 - A rollback is a revert PR, so it's slower than `kubectl rollout undo`. Containment doesn't depend on it: Argo Rollouts' abort already returns traffic to stable.
+
+## Spike result (2026-12-12)
+
+The original plan was for `promote` to start the required checks with `gh workflow run ci.yml`. Milestone 1 tested that on [PR 1](https://github.com/mleager/CICD-Recovery/pull/1), and it doesn't work:
+
+| `ci` run on the PR's head commit | Result | Satisfies the required checks |
+|---|---|---|
+| [`workflow_dispatch`](https://github.com/mleager/CICD-Recovery/actions/runs/49027372535), started by the workflow | `lint` and `policy` passed | No. GitHub [doesn't count dispatched runs](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks) |
+| [`pull_request`](https://github.com/mleager/CICD-Recovery/actions/runs/49027375664), created by GitHub | Held as `action_required`; passed after manual approval | Yes |
+
+**Changed:** the dispatch step is dropped, and the maintainer approves the held run. A GitHub App or personal access token would avoid the click, but would add a stored credential that can write to this repository.
 
 ## Risks
 

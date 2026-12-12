@@ -19,7 +19,7 @@
 | FR-002 negative | Build from a branch with a deliberately old, vulnerable base, never pushed: Trivy fails the job | Pipeline |
 | FR-005 | Manual run of `browser-tests`: 348 tests pass | Pipeline |
 | FR-010 negative cases | `promote` with: a wrong digest for the tag; a tag-only input; an image without attestation (1.0.0); a mismatched variant label. Each stops in `verify` with a clear message | Pipeline |
-| FR-011 – FR-013 | `promote` with a valid variant: pauses for approval; after approval opens a PR touching only `image.*`; `ci` checks attach to the PR head and are required | Pipeline |
+| FR-011 – FR-013 | `promote` with a valid variant: pauses for approval; after approval opens a PR touching only `image.*`; the PR's `ci` run starts once approved, and its checks are required | Pipeline |
 | FR-014 | A configuration PR runs the same checks and deploys as a canary | Scenario (failing health) |
 | FR-015 | `promote` with `cicd-contract` while 1.0.0 is deployed is refused; while `cicd-expand` is deployed it passes | Pipeline |
 | FR-016 | `compat-check` returns the verdicts of the compatibility matrix in [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md#compatibility-matrix-release--schema) for each cell the scenarios reach | Scenario |
