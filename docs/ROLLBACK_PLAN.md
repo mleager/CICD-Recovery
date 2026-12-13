@@ -32,7 +32,7 @@ flowchart TD
 `make compat-check TARGET=<repository>@<digest>` runs on the workstation, never in Actions (SEC-001).
 
 1. **Live schema.** It runs `migrate status` as a short-lived Job with the *currently deployed* image and the migrator role, and reads `version` from the summary line.
-2. **Target labels.** It reads the target image's `schema.minimum` and `schema.latest`.
+2. **Target labels.** It reads the target image's `schema.minimum` and `schema.latest`. Release 1.0.0 has no labels, so its values come from a [fixed exception](PIPELINE_DESIGN.md#schema-labels).
 3. **Releases since the target.** It walks `git log` on `deploy/envs/production/values.yaml` back to the commit that last deployed the target. For every release deployed since then, it reads that image's `schema.breaks-below`.
 4. **Verdict.** The target is compatible when:
    - `target.minimum ≤ live`, so the release becomes ready at all; and

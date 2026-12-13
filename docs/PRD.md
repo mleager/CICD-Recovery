@@ -12,7 +12,7 @@
 
 | ID | Requirement | Priority | Source |
 |---|---|---|---|
-| FR-001 | Pushing a tag `base-v<version>` or `<variant>-v<version>` to Ecom-Base starts a release workflow. The workflow runs the Go checks and unit tests, the Go integration tests against a PostgreSQL service, and the frontend type check and unit tests. Any failure stops the release. | Must | 1 |
+| FR-001 | Pushing an annotated tag `base-v<version>` or `<variant>-v<version>` to Ecom-Base starts a release workflow. The workflow runs the Go checks and unit tests, the Go integration tests against a real PostgreSQL, and the frontend type check and unit tests. Any failure stops the release. | Must | 1 |
 | FR-002 | The built image is scanned with Trivy. The release fails on a fixable CRITICAL finding, and the full report is uploaded to GitHub code scanning. | Must | 2 |
 | FR-003 | The image is built with the existing Dockerfile and checked by `release-evidence.sh`: user 65532, OCI labels, the `io.github.mleager.ecom.variant` label, and a `DESCRIPTION` for every fault variant. | Must | 3 |
 | FR-004 | The image is pushed to `ghcr.io/mleager/ecom-<variant>:<version>`, never as `latest`. The workflow attaches a build-provenance attestation, publishes a GitHub Release that records the digest, and fails if the version tag already exists in GHCR. | Must | 4 |

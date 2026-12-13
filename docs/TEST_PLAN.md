@@ -15,8 +15,8 @@
 
 | Requirement | Verification | Level |
 |---|---|---|
-| FR-001 – FR-004, FR-006 | A first variant tag (`cicd-errors-v1.0.0`): every job passes; the image has the expected labels and attestation; a second push of the same tag fails at `parse` | Pipeline |
-| FR-002 negative | Build from a branch with a deliberately old, vulnerable base, never pushed: Trivy fails the job | Pipeline |
+| FR-001 – FR-004, FR-006 | A throwaway variant tag (`pipeline-test-v0.0.1`): every job passes; the image has the expected labels and attestation; running the whole workflow again for the same tag fails at `parse`. The test package, release and tag are deleted afterwards | Pipeline |
+| FR-002 negative | The job's own scan script, Ecom-Base's `scripts/image-scan.sh`, on a deliberately old image: it fails. Done locally on 2026-12-12 with `debian:11.0` (17 fixable CRITICAL) | Pipeline (run locally) |
 | FR-005 | Manual run of `browser-tests`: 348 tests pass | Pipeline |
 | FR-010 negative cases | `promote` with: a wrong digest for the tag; a tag-only input; an image without attestation (1.0.0); a mismatched variant label. Each stops in `verify` with a clear message | Pipeline |
 | FR-011 – FR-013 | `promote` with a valid variant: pauses for approval; after approval opens a PR touching only `image.*`; the PR's `ci` run starts once approved, and its checks are required | Pipeline |
