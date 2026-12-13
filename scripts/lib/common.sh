@@ -27,6 +27,13 @@ run_tool() {
 # The lab's own kubeconfig; ~/.kube/config is never used.
 LAB_KUBECONFIG=${LAB_KUBECONFIG:-$ROOT/.cache/kubeconfig}
 
+LAB_CLUSTER=ecom-lab
+
+# lab_nodes lists the cluster's node containers.
+lab_nodes() {
+  docker ps --all --filter "label=io.x-k8s.kind.cluster=$LAB_CLUSTER" --format '{{.Names}}' | sort
+}
+
 # run_lab_tool IMAGE ARGS... runs a pinned tool image against the lab cluster.
 # Host network, because the API server listens on 127.0.0.1. The repository is
 # mounted read-only.

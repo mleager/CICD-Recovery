@@ -1,9 +1,9 @@
 # Commerce Reliability Lab, Project 2. Targets grow with each milestone
-# (docs/IMPLEMENTATION_PLAN.md); lab and scenario targets arrive in milestone 3.
+# (docs/IMPLEMENTATION_PLAN.md).
 .DEFAULT_GOAL := help
 SHELL := /usr/bin/env bash
 
-.PHONY: help test lint policy rollout
+.PHONY: help test lint policy lab-limits lab-up lab-down rollout
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -16,6 +16,15 @@ lint: ## actionlint and shellcheck, from pinned images
 
 policy: ## Pinning and permissions policy
 	@scripts/test.sh policy
+
+lab-limits: ## Raise the file-watcher limits until the next reboot (asks for sudo)
+	sudo sysctl fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288
+
+lab-up: ## Create the lab (safe to run again)
+	@scripts/lab-up.sh
+
+lab-down: ## Delete the lab and check that nothing is left
+	@scripts/lab-down.sh
 
 rollout: ## Argo Rollouts command in the lab, e.g. CMD="get rollout ecom"
 	@source scripts/lib/common.sh && load_versions && lab_rollouts --namespace ecom $(or $(CMD),--help)

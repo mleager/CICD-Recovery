@@ -1,6 +1,6 @@
 # Commerce Reliability Lab: Project 2, CI/CD recovery
 
-> **Status: design accepted, implementation not started.** No results exist yet. See [docs/](docs/README.md).
+> **Status: design accepted, implementation in progress.** The lab cluster exists; the platform and the app are next. No scenario results exist yet. See [docs/](docs/README.md).
 
 A release passes every test, then fails real requests. This project builds the delivery pipeline that catches that on its own: it ships approved image digests through GitOps, exposes each release to a small share of traffic first, compares the new pods with the old ones using the application's own metrics, and aborts automatically when the new version is worse. It also shows when rolling back is *not* enough, because the database has already moved on.
 
@@ -25,6 +25,20 @@ Every incident here is a deliberate simulation in a local kind cluster.
 | Failing health checks | A configuration change: the wrong database CA | The canary never becomes ready and the progress deadline aborts |
 | Unsafe migration | `ecom-cicd-migration` variant image | Rolling back the code doesn't help; the recovery is operational |
 | Expand and contract | `ecom-cicd-expand`, then `ecom-cicd-contract` | The schema changes with no errors, and rolling back stays safe |
+
+## Run the lab
+
+You need Linux with Docker, kind (the version in [versions.env](versions.env)), `make`, `git`, `jq`, `openssl` and `curl`. Every other tool runs from a pinned image. Your own `kubectl` is optional.
+
+```bash
+make lab-limits                        # once after each reboot; asks for sudo
+make lab-up                            # create the cluster; safe to run again
+export KUBECONFIG="$PWD/.cache/kubeconfig"
+kubectl get nodes
+make lab-down                          # removes everything except cached images
+```
+
+`make lab-limits` raises two Linux file-watcher limits, because the three nodes share the machine's limits and can run out ("too many open files"). It writes no file, so a reboot restores the defaults. `make lab-up` warns when the limits are low.
 
 ## Planned commands
 

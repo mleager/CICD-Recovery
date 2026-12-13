@@ -32,8 +32,9 @@ Makefile
 
 | Target | Does |
 |---|---|
+| `lab-limits` | Raise the file-watcher limits with `sudo sysctl`, until the next reboot |
 | `lab-up` | Check prerequisites ([Docker and kind](#tools)), create the cluster, install the platform and data, deploy the baseline, seed the catalog, start traffic, wait for `Healthy`. Idempotent |
-| `lab-down` | `kind delete cluster` and delete its kubeconfig, then confirm that no container, volume or network is left (NFR-007) |
+| `lab-down` | `kind delete cluster` and delete its kubeconfig, then confirm that no container, volume or network is left (NFR-007). Cached images and charts are kept |
 | `test` | The same checks as the `ci` workflow, run locally |
 | `scenario-run SCENARIO=<name>` | Reset the database, stage the scenario, wait for the outcome, run its `check.sh`, export the evidence. A non-zero exit means the expected outcome didn't happen |
 | `lab-reset-db` | Restore the baseline database ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#lab-database-reset)) |
@@ -74,10 +75,11 @@ Everything downstream of Git (sync, migration, canary, analysis, abort) is ident
 
 ## kind cluster
 
-`lab/kind.yaml`: one control-plane node and two workers, with the node image pinned by digest.
+`lab/kind.yaml`: one control-plane node and two workers. `lab-up` passes the node image, which `versions.env` pins by digest.
 - **Host port:** `127.0.0.1:8443` maps to NodePort 30443 on the control-plane node.
-- **Networking:** the default CNI, kindnet, with NetworkPolicy enforcement. It is supported since kind 0.24, and Milestone 3 confirms it before SEC-006 relies on it.
+- **Networking:** the default CNI, kindnet, which enforces NetworkPolicy (confirmed on 2026-12-13 for ingress and egress, on the same node and across nodes). Traffic through the host port reaches a pod on a worker node from the control-plane node's address, so the `ecom` ingress rule must allow that address.
 - **Storage:** the bundled local-path provisioner.
+- **File watchers:** three nodes on one kernel can exhaust the default inotify limits. `make lab-limits` raises them until the next reboot, and `lab-up` warns when they are low.
 
 ## Platform (installed by `lab-up`)
 
