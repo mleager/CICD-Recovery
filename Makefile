@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 SHELL := /usr/bin/env bash
 
-.PHONY: help test lint policy
+.PHONY: help test lint policy rollout
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -16,3 +16,6 @@ lint: ## actionlint and shellcheck, from pinned images
 
 policy: ## Pinning and permissions policy
 	@scripts/test.sh policy
+
+rollout: ## Argo Rollouts command in the lab, e.g. CMD="get rollout ecom"
+	@source scripts/lib/common.sh && load_versions && lab_rollouts --namespace ecom $(or $(CMD),--help)

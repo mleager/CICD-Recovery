@@ -32,14 +32,34 @@ Makefile
 
 | Target | Does |
 |---|---|
-| `lab-up` | Check prerequisites (Docker, kind, kubectl, helm, k6 image), create the cluster, install the platform and data, deploy the baseline, seed the catalog, start traffic, wait for `Healthy`. Idempotent |
-| `lab-down` | `kind delete cluster`, then confirm that no container, volume or network is left (NFR-007) |
+| `lab-up` | Check prerequisites ([Docker and kind](#tools)), create the cluster, install the platform and data, deploy the baseline, seed the catalog, start traffic, wait for `Healthy`. Idempotent |
+| `lab-down` | `kind delete cluster` and delete its kubeconfig, then confirm that no container, volume or network is left (NFR-007) |
 | `test` | The same checks as the `ci` workflow, run locally |
 | `scenario-run SCENARIO=<name>` | Reset the database, stage the scenario, wait for the outcome, run its `check.sh`, export the evidence. A non-zero exit means the expected outcome didn't happen |
 | `lab-reset-db` | Restore the baseline database ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#lab-database-reset)) |
 | `compat-check TARGET=<repo>@<digest>` | The rollback compatibility check |
 | `evidence SCENARIO=<name>` | Export evidence for the current state without running anything |
+| `rollout CMD="<command>"` | Run one Argo Rollouts plugin command by hand, such as `make rollout CMD="get rollout ecom"` |
 | `ui` | Port-forward Argo CD, Grafana, Prometheus and Mailpit, and print their local addresses |
+
+### Tools
+
+The workstation needs Linux with Docker, kind, and the usual shell tools (`make`, `git`, `jq`, `openssl`). The lab scripts run every other tool from an image pinned by digest in `versions.env`, so `lab-up` behaves the same on any machine.
+
+| Tool | Runs as |
+|---|---|
+| kind | **Local program**, the version in `versions.env` (0.33.0). It creates the cluster by controlling Docker. In a container it would need the Docker socket, which is effectively root on the workstation |
+| `kubectl` | In the scripts: image `registry.k8s.io/kubectl`, in the cluster's minor version. By hand: your own copy, within one minor version of the cluster (1.34 to 1.36 for Kubernetes 1.35) |
+| Argo Rollouts plugin | Image `quay.io/argoproj/kubectl-argo-rollouts`, in the controller's version. By hand: `make rollout` |
+| Helm | Image `alpine/helm`, a community image, because Helm publishes none of its own |
+| k6 | Image, inside the cluster |
+| Lint and schema checks | Images, through `make test` |
+| Argo CD | Runs in the cluster. Its CLI isn't needed: `kubectl` reads the Application |
+
+- **In the scripts,** helper functions in `scripts/lib/common.sh` wrap the `docker run` commands.
+- **By hand,** run `export KUBECONFIG="$PWD/.cache/kubeconfig"` once per terminal, then plain `kubectl`. Where these docs say `kubectl argo rollouts <command>`, use `make rollout CMD="<command>"`.
+- **Cluster access:** kind writes the lab's kubeconfig to `.cache/kubeconfig` (gitignored), never to `~/.kube/config`. The containers get it read-only, run as the current user, and use the host's network, because the API server and port-forwards listen on `127.0.0.1`.
+- **No Docker socket** is mounted into any container.
 
 ### Scenario staging without GitHub
 
@@ -61,11 +81,13 @@ Everything downstream of Git (sync, migration, canary, analysis, abort) is ident
 
 ## Platform (installed by `lab-up`)
 
+Helm itself runs [from its image](#tools).
+
 | Component | Install | Notes |
 |---|---|---|
 | cert-manager | Helm | `selfsigned` ClusterIssuer, which signs the `lab-ca` Certificate (a CA), which backs the `lab-ca` ClusterIssuer. The CA bundle is copied into the `lab-ca-bundle` ConfigMap in `ecom` and `lab` |
 | Argo CD | Helm | No Dex and no ApplicationSet controller. The admin password is printed once by `make ui`. Notifications controller on, with the webhook service from `deploy/argocd/notifications.yaml` |
-| Argo Rollouts | Helm | Controller plus CRDs. The `kubectl argo rollouts` plugin is required on the workstation |
+| Argo Rollouts | Helm | Controller plus CRDs. The plugin runs [from its image](#tools) |
 | kube-prometheus-stack | Helm | Prometheus and Grafana; Alertmanager off; node-exporter off. Retention is 24 h, which is enough for a scenario and its export. Grafana loads `lab/dashboards/` |
 | lab-data chart | Helm | PostgreSQL 16 StatefulSet with TLS and a persistent volume, `db-bootstrap` Job, Mailpit, Secrets |
 | Traffic | Plain manifests | `seed` Job, then a `traffic` Deployment running k6 (FR-028) |

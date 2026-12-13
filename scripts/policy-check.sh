@@ -26,6 +26,12 @@ while IFS='=' read -r key value; do
   [[ $value =~ @sha256:[0-9a-f]{64}$ ]] || bad "versions.env: $key is not pinned by digest"
 done < <(grep -E '^[A-Z0-9_]+=' versions.env)
 
+# versions.env: every chart is a versioned archive with a checksum.
+while IFS='=' read -r key value; do
+  [[ $value =~ ^https://.+-v?[0-9]+\.[0-9]+\.[0-9]+\.tgz$ ]] || bad "versions.env: $key is not a versioned chart archive"
+  grep -qE "^${key}_SHA256=[0-9a-f]{64}$" versions.env || bad "versions.env: $key has no checksum"
+done < <(grep -E '^[A-Z0-9_]+_CHART=' versions.env || true)
+
 # YAML outside workflows: every image: line is pinned by digest.
 while IFS= read -r hit; do
   bad "image not pinned by digest: $hit"
