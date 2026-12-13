@@ -40,4 +40,4 @@ Milestones 2 and 3 can proceed side by side: 2 is in Ecom-Base, 3 is here.
 
 ## Baseline exception
 
-Release 1.0.0 was published before the release workflow existed, so it has no provenance attestation. It is the only digest written into `values.yaml` by hand (milestone 3) and the only one that skips `promote` verification. Rolling back to it is allowed, since reverts don't re-verify. RESULTS.md states this exception.
+Release 1.0.0 was published before the release workflow existed, so it has no provenance attestation. It is the only digest written into `values.yaml` by hand (milestone 3) and the only one that skips `promote` verification. It also has no schema labels, so the contract guard and `compat-check` use fixed values for its digest ([PIPELINE_DESIGN.md](PIPELINE_DESIGN.md#schema-labels)). Rolling back to it is allowed, since reverts don't re-verify. RESULTS.md states this exception.

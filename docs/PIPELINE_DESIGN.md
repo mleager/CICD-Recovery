@@ -21,20 +21,20 @@ Rules for every workflow:
 
 ## Ecom-Base: `release`
 
-Trigger: `push: tags: ['base-v*', '*-v*']`. The tag's prefix is the variant (`base` or `cicd-errors`), and the rest is the version.
+Trigger: `push: tags: ['*-v*']`. The tag's prefix is the variant (`base` or `cicd-errors`), and the rest is the version. GitHub runs the workflow from the tagged commit, so it only works for commits that contain it ([ADR-0002](adr/0002-fault-variant-images.md#update-2026-12-12-where-variants-branch-from)).
 
 | Job | Steps | Permissions |
 |---|---|---|
-| `parse` | Split the tag into variant and version. Reject anything that doesn't match `^[a-z][a-z0-9-]*-v[0-9]+\.[0-9]+\.[0-9]+$`. Fail if `ghcr.io/mleager/ecom-<variant>:<version>` already exists (FR-004). Read the tag annotation's `Description:` trailer, which is required for variants, and `Schema-Breaks-Below:`, which is optional | `contents: read`, `packages: read` |
+| `parse` | Split the tag into variant and version. Reject anything that isn't an annotated tag `<variant>-v<major>.<minor>.<patch>`. Fail if `ghcr.io/mleager/ecom-<variant>:<version>` already exists (FR-004). Read the tag annotation's `Description:` trailer, which is required for variants, and `Schema-Breaks-Below:`, which is optional | `contents: read`, `packages: read` |
 | `go` | `scripts/dev.sh check` (format, generate check, vet, govulncheck, unit tests) | `contents: read` |
-| `integration` | PostgreSQL 16 service container, pinned by digest, then `scripts/dev.sh integration --race` | `contents: read` |
+| `integration` | PostgreSQL 16 from Ecom-Base's `compose.yaml` (pinned by digest, with the role setup a service container would lack), then `scripts/dev.sh integration --race` | `contents: read` |
 | `frontend` | `npm ci`, `typecheck`, `npm test` | `contents: read` |
-| `image` (needs all of the above) | Build with `VERSION`, `REVISION`, `VARIANT` and `DESCRIPTION` build args, plus the schema labels below. Then run the `release-evidence.sh` checks, Trivy (fail on fixable CRITICAL, SARIF to code scanning), push, and `actions/attest-build-provenance` on the pushed digest | `contents: read`, `packages: write`, `id-token: write`, `attestations: write`, `security-events: write` |
-| `publish` | Create a GitHub Release for the tag: image reference with digest, labels, Trivy summary, test job links | `contents: write` |
+| `image` (needs all of the above) | Build with `VERSION`, `REVISION`, `VARIANT` and `DESCRIPTION` build args, plus the schema labels below, and check the result, all in `release-evidence.sh`. Then Trivy (fail on fixable CRITICAL, SARIF to code scanning), push, and `actions/attest` on the pushed digest (`attest-build-provenance` is now only a wrapper around it). The attestation is stored by GitHub, not in GHCR | `contents: read`, `packages: write`, `id-token: write`, `attestations: write`, `security-events: write` |
+| `publish` | Create a GitHub Release for the tag: image reference with digest, verify command, Trivy summary, the evidence (labels included) and a link to the run | `contents: write`, `actions: read` |
 
 ### Schema labels
 
-The rollback compatibility check ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#compatibility-check)) needs each image to say what it does to the schema. The workflow adds the labels with `docker buildx build --label`, so the Dockerfile doesn't change.
+The rollback compatibility check ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#compatibility-check)) needs each image to say what it does to the schema. `release-evidence.sh` adds the labels with `docker build --label`, so the Dockerfile doesn't change.
 
 | Label | Value | Source |
 |---|---|---|
@@ -44,9 +44,11 @@ The rollback compatibility check ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#compatibil
 
 `breaks-below` is a human declaration, and a missing one is exactly how the unsafe-migration incident happens. The `cicd-migration` variant is published **without** it, on purpose, as a careless release would be. Its postmortem decides whether Ecom-Base CI should then require the trailer whenever a migration drops or renames something.
 
+Release 1.0.0 was published before these labels existed. `promote` and `compat-check` need its values, so they carry one exception, keyed by its digest: `latest` 16, `minimum` 16, from Ecom-Base's `docs/RELEASE.md`. Any other image without the labels is refused.
+
 ### Ecom-Base: `browser-tests`
 
-Manual only (FR-005). It starts PostgreSQL and the API the way Ecom-Base's `test:e2e` expects, and runs one Playwright group per matrix entry, one at a time, never in parallel with the integration job. The input is a git ref, defaulting to `main`. The report is uploaded as an artifact.
+Manual only (FR-005). It starts PostgreSQL; the test harness starts the API itself. It runs one Playwright group per matrix entry, one at a time. The input is a git ref, defaulting to `main`, resolved once so every group tests the same commit. Each group's report is uploaded as an artifact: a pass/fail log, because Ecom-Base's reporter leaves out page contents and passwords.
 
 ## This repo: `promote`
 

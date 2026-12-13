@@ -86,9 +86,9 @@ Those 8 products are 8 out of 44, so about 18% of product-detail requests, or ab
 
 ## Fault-variant catalogue
 
-Each variant is built from a `variant/<name>` branch in Ecom-Base that is never merged, tagged `<name>-v1.0.0` and published as `ecom-<name>:1.0.0`. Its `DESCRIPTION` label states the fault. Every variant release must pass the full, unchanged Ecom-Base test suite in its release workflow. That release run is part of the scenario's evidence, because it shows the fault passing ordinary tests.
+Each variant is built from a `variant/<name>` branch in Ecom-Base, taken from `main` and never merged ([ADR-0002](adr/0002-fault-variant-images.md#update-2026-12-12-where-variants-branch-from)). It is tagged `<name>-v1.0.0` and published as `ecom-<name>:1.0.0`. Its `DESCRIPTION` label states the fault. Every variant release must pass the full, unchanged Ecom-Base test suite in its release workflow. That release run is part of the scenario's evidence, because it shows the fault passing ordinary tests.
 
-| Variant | Change against `base-v1.0.0` | Production symptom | Expected analysis result |
+| Variant | Application change against 1.0.0 | Production symptom | Expected analysis result |
 |---|---|---|---|
 | `cicd-errors` | Product detail gains a server-generated `summary` field. The new truncation helper returns an error for descriptions longer than 512 bytes, which becomes a 500 | About 18% of product-detail requests fail. Fixtures (at most 73 characters) and existing tests never reach the branch | `canary-error-ratio` of about 0.09, so a fail within about 1–2 minutes |
 | `cicd-migration` | Migration 17 renames `products.image_url` to `products.image_location`, and the code uses the new name. `MinSchemaVersion` becomes 17 | After the PreSync migration, **stable 1.0.0 pods** fail every catalog read (SQLSTATE `42703`). The canary works | Canary metrics pass; **`service-error-ratio` fails**, and the abort sends traffic back to the broken stable pods ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#unsafe-migration)) |
