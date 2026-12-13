@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deletes the lab, then checks that nothing is left in Docker (NFR-007).
-# Cached images and charts are kept, so the next lab-up is fast.
+# The tool images and downloaded charts are kept.
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 load_versions

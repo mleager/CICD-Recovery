@@ -1,6 +1,6 @@
 # Commerce Reliability Lab: Project 2, CI/CD recovery
 
-> **Status: design accepted, implementation in progress.** The lab cluster exists; the platform and the app are next. No scenario results exist yet. See [docs/](docs/README.md).
+> **Status: design accepted, implementation in progress.** The lab cluster and its platform exist; the data services and the app are next. No scenario results exist yet. See [docs/](docs/README.md).
 
 A release passes every test, then fails real requests. This project builds the delivery pipeline that catches that on its own: it ships approved image digests through GitOps, exposes each release to a small share of traffic first, compares the new pods with the old ones using the application's own metrics, and aborts automatically when the new version is worse. It also shows when rolling back is *not* enough, because the database has already moved on.
 
@@ -32,10 +32,11 @@ You need Linux with Docker, kind (the version in [versions.env](versions.env)), 
 
 ```bash
 make lab-limits                        # once after each reboot; asks for sudo
-make lab-up                            # create the cluster; safe to run again
+make lab-up                            # create the cluster and platform; safe to run again
+make ui                                # open Argo CD, Grafana and Prometheus
 export KUBECONFIG="$PWD/.cache/kubeconfig"
 kubectl get nodes
-make lab-down                          # removes everything except cached images
+make lab-down                          # removes the whole lab
 ```
 
 `make lab-limits` raises two Linux file-watcher limits, because the three nodes share the machine's limits and can run out ("too many open files"). It writes no file, so a reboot restores the defaults. `make lab-up` warns when the limits are low.

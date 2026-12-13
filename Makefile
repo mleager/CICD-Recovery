@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 SHELL := /usr/bin/env bash
 
-.PHONY: help test lint policy lab-limits lab-up lab-down rollout
+.PHONY: help test lint policy lab-limits lab-up lab-down ui rollout
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -25,6 +25,9 @@ lab-up: ## Create the lab (safe to run again)
 
 lab-down: ## Delete the lab and check that nothing is left
 	@scripts/lab-down.sh
+
+ui: ## Open Argo CD, Grafana and Prometheus on localhost until Ctrl+C
+	@scripts/lab-ui.sh
 
 rollout: ## Argo Rollouts command in the lab, e.g. CMD="get rollout ecom"
 	@source scripts/lib/common.sh && load_versions && lab_rollouts --namespace ecom $(or $(CMD),--help)
