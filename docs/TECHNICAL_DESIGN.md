@@ -9,10 +9,11 @@
 deploy/
   charts/ecom/          the application chart (Argo CD manages it)
   charts/lab-data/      PostgreSQL, Mailpit, db-bootstrap, certificates (lab-up installs it)
+  charts/git-mirror/    read-only copy of this repository in the cluster (local mode)
   envs/production/
     values.yaml         the desired state; promotions change only image.*
   argocd/
-    application.yaml    the one Application
+    application.yaml    the one Application and its project
     notifications.yaml  webhook service, templates, triggers (ADR-0010)
 lab/
   kind.yaml             cluster definition
@@ -33,7 +34,7 @@ Makefile
 | Target | Does |
 |---|---|
 | `lab-limits` | Raise the file-watcher limits with `sudo sysctl`, until the next reboot |
-| `lab-up` | Check prerequisites ([Docker and kind](#tools)), create the cluster, install the platform and data, deploy the baseline, seed the catalog, start traffic, wait for `Healthy`. Idempotent |
+| `lab-up` | Check prerequisites ([Docker and kind](#tools)), create the cluster, install the platform and data, deploy the app through Argo CD, seed the catalog, start traffic, wait for `Healthy`. Idempotent. `LAB_MODE=local` (the default) deploys the commit checked out here, so a rerun also undoes changes made only in the mirror; `LAB_MODE=gitops` deploys `main` from GitHub |
 | `lab-down` | `kind delete cluster` and delete its kubeconfig, then confirm that no container, volume or network is left (NFR-007). The tool images and downloaded charts are kept; the cluster's own images are downloaded again by the next `lab-up` |
 | `test` | The same checks as the `ci` workflow, run locally |
 | `scenario-run SCENARIO=<name>` | Reset the database, stage the scenario, wait for the outcome, run its `check.sh`, export the evidence. A non-zero exit means the expected outcome didn't happen |
@@ -64,12 +65,12 @@ The workstation needs Linux with Docker, kind, and the usual shell tools (`make`
 
 ### Scenario staging without GitHub
 
-A reviewer without push rights to this repository can't merge PRs, but Argo CD tracks `main` on GitHub. So `scenario.sh` has two modes:
+A reviewer without push rights to this repository can't merge PRs, but Argo CD tracks `main` on GitHub. So `lab-up` and `scenario.sh` have two modes:
 
 | Mode | How the change reaches Argo CD | Used by |
 |---|---|---|
-| `gitops` (default for the maintainer) | Run `promote`, approve it, merge the PR | The real pipeline evidence |
-| `local` (default without a token, and in CI) | `lab-up` also runs an in-cluster Git server (a single pinned `gitea` or `git-http-backend` pod) holding a mirror of this repository. Argo CD tracks it. `scenario.sh` commits the values change to that mirror | Reproducing scenarios on any machine (NFR-009) |
+| `gitops` | Run `promote`, approve it, merge the PR | The real pipeline evidence |
+| `local` (the default, and in CI) | Argo CD tracks a copy of this repository inside the cluster, served read-only by Git's own server from the Argo CD image. `lab-up` and `scenario.sh` add commits to it through `kubectl exec`; it accepts no pushes over the network | Reproducing scenarios on any machine (NFR-009) |
 
 Everything downstream of Git (sync, migration, canary, analysis, abort) is identical in both modes. The difference is recorded in each evidence bundle.
 
@@ -164,21 +165,17 @@ The migrate Job uses the same image and security context, with `DATABASE_URL` fo
 
 ## Argo CD Application
 
-```yaml
-spec:
-  source:
-    repoURL: https://github.com/mleager/CICD-Recovery   # or the in-cluster mirror (local mode)
-    targetRevision: main
-    path: deploy/charts/ecom
-    helm:
-      valueFiles: [../../envs/production/values.yaml]
-  destination: { namespace: ecom }
-  syncPolicy:
-    automated: { prune: true, selfHeal: true }
-    syncOptions: [ServerSideApply=true]
-```
+[`deploy/argocd/application.yaml`](../deploy/argocd/application.yaml) holds the Application and its project. `lab-up` applies it, and in local mode points it at the in-cluster mirror.
 
-The polling interval is reduced to 60 s, so a merge reaches the cluster within about a minute without an inbound webhook. The Application tracks only the `ecom` chart. The lab-data release is never part of a sync ([ADR-0007](adr/0007-platform-by-script-app-by-argocd.md)).
+| Setting | Value | Why |
+|---|---|---|
+| Project `ecom` | One source repository, only the `ecom` namespace, no cluster-wide objects | A commit can't change the platform |
+| Sync | Automatic, with prune and self-heal | Git is the only way to change the app (FR-020) |
+| Polling | Every 60 s | A merge reaches the cluster within about a minute without an inbound webhook |
+| `retry.limit` | 0 | By default Argo CD retries a failed commit 5 times and ignores newer ones meanwhile. In a test, the revert of a bad migration was still waiting after 5 minutes. Without retries it took effect at once |
+| `ServerSideApply` | On | |
+
+A failed sync is not retried for the same commit: fix it with a new commit or a revert. The Application tracks only the `ecom` chart. The lab-data release is never part of a sync ([ADR-0007](adr/0007-platform-by-script-app-by-argocd.md)).
 
 ## Secrets
 

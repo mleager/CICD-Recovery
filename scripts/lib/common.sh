@@ -72,3 +72,44 @@ fetch_chart() {
   fi
   printf '%s\n' "$path"
 }
+
+# mirror_commit COMMIT makes COMMIT the main branch of the in-cluster mirror
+# (local mode). A bundle through "kubectl exec" means the mirror accepts no pushes.
+mirror_commit() {
+  local ref=refs/lab/mirror status=0
+  git -C "$ROOT" update-ref "$ref" "$1"
+  git -C "$ROOT" bundle create --quiet - "$ref" \
+    | lab_kubectl exec --stdin --namespace argocd git-mirror-0 -- sh -ec "
+        cat > /tmp/bundle
+        git --git-dir=/srv/git/lab.git fetch --quiet --force /tmp/bundle $ref:refs/heads/main
+        rm /tmp/bundle" || status=$?
+  git -C "$ROOT" update-ref -d "$ref"
+  ((status == 0)) || fail 'could not copy the commit to the Git mirror'
+}
+
+# wait_for_app REVISION SECONDS waits until the cluster matches REVISION (any, if
+# empty) and the app is healthy. It stops early when the sync or rollout failed.
+# A revert can match without a sync, when the reverted commit never got through.
+wait_for_app() {
+  local deadline=$((SECONDS + $2)) app state=waiting message
+  lab_kubectl annotate application ecom --namespace argocd argocd.argoproj.io/refresh=hard --overwrite >/dev/null </dev/null
+  while ((SECONDS < deadline)); do
+    app=$(lab_kubectl get application ecom --namespace argocd --output json </dev/null)
+    state=$(jq --raw-output --arg wanted "$1" '
+      .status as $s | ($s.operationState // {}) as $op
+      | if $s.sync.revision == null or ($wanted != "" and $s.sync.revision != $wanted) or $op.phase == "Running" then "waiting"
+        elif $s.sync.status == "Synced" and $s.health.status == "Healthy" then "done"
+        elif $s.sync.status == "Synced" and $s.health.status == "Degraded" then "failed"
+        elif ($op.phase == "Failed" or $op.phase == "Error") and $op.syncResult.revision == $s.sync.revision then "failed"
+        else "waiting" end' <<<"$app")
+    case $state in
+      done) return 0 ;;
+      failed) break ;;
+    esac
+    sleep 2
+  done
+  message=$(jq --raw-output '.status | "sync \(.sync.status), health \(.health.status): " +
+    ([.operationState.message, (.conditions[]?.message)] | map(select(.)) | join("; "))' <<<"$app")
+  lab_kubectl get pods --namespace ecom >&2 </dev/null || true
+  fail "the app was not deployed ($state): $message"
+}

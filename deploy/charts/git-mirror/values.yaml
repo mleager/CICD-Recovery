@@ -1,0 +1,4 @@
+# lab-up sets it to the Argo CD image, which contains Git, so the mirror needs no
+# image of its own.
+images:
+  argocd: ""

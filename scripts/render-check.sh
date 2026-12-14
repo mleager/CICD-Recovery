@@ -10,7 +10,8 @@ render_all
 crd_schemas
 
 files=()
-for name in "${OWN_CHARTS[@]}" namespaces lab-ca; do
+for name in "${OWN_CHARTS[@]}" "${MANIFESTS[@]}"; do
+  name=$(basename "$name" .yaml)
   # kubeconform reads one document per file, or a List.
   jq '{apiVersion: "v1", kind: "List", items: .}' "$ROOT/$RENDERED/$name.json" > "$ROOT/$RENDERED/$name.list.json"
   files+=("$RENDERED/$name.list.json")

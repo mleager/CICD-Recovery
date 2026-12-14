@@ -7,7 +7,8 @@ source "$ROOT/scripts/lib/platform.sh"
 
 RENDERED=.cache/render
 CRD_SCHEMAS=.cache/crd-schemas
-OWN_CHARTS=(ecom lab-data)
+OWN_CHARTS=(ecom lab-data git-mirror)
+MANIFESTS=(lab/platform/namespaces.yaml lab/platform/lab-ca.yaml deploy/argocd/application.yaml)
 
 # chart_args NAME sets chart_path and chart_options for helm lint and template.
 chart_args() {
@@ -33,7 +34,7 @@ render_all() {
     run_tool "$HELM_IMAGE" template "$name" "$chart_path" "${chart_options[@]}" --include-crds \
       --kube-version "$KUBERNETES_VERSION" --api-versions monitoring.coreos.com/v1 </dev/null | to_json "$name"
   done
-  for file in lab/platform/namespaces.yaml lab/platform/lab-ca.yaml; do
+  for file in "${MANIFESTS[@]}"; do
     to_json "$(basename "$file" .yaml)" < "$ROOT/$file"
   done
 }

@@ -1,0 +1,107 @@
+# Serves git://git-mirror.argocd.svc/lab.git. Nothing can push to it over the
+# network; lab-up and the scenarios add commits with "kubectl exec".
+apiVersion: v1
+kind: Service
+metadata:
+  name: git-mirror
+  labels:
+    app.kubernetes.io/name: git-mirror
+spec:
+  selector:
+    app.kubernetes.io/name: git-mirror
+  ports:
+    - name: git
+      port: 9418
+      targetPort: git
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: git-mirror
+  labels:
+    app.kubernetes.io/name: git-mirror
+spec:
+  serviceName: git-mirror
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: git-mirror
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: git-mirror
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 5
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: git
+          image: {{ required "images.argocd is required" .Values.images.argocd }}
+          command:
+            - sh
+            - -ec
+            - |
+              [ -d /srv/git/lab.git ] || git init --quiet --bare --initial-branch=main /srv/git/lab.git
+              exec git daemon --base-path=/srv/git --export-all --reuseaddr --disable=receive-pack
+          env:
+            - name: HOME
+              value: /tmp
+          ports:
+            - name: git
+              containerPort: 9418
+          readinessProbe:
+            tcpSocket:
+              port: git
+            periodSeconds: 2
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: repository
+              mountPath: /srv/git
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: repository
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 256Mi
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: git-mirror
+  labels:
+    app.kubernetes.io/name: git-mirror
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: git-mirror
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: argocd-repo-server
+      ports:
+        - port: 9418

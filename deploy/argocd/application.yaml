@@ -1,0 +1,43 @@
+# The only thing Argo CD manages (ADR-0007). lab-up applies it; in local mode it
+# replaces both repository URLs with the in-cluster mirror.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: ecom
+  namespace: argocd
+spec:
+  description: The store, in its own namespace. Nothing cluster-wide.
+  sourceRepos:
+    - https://github.com/mleager/CICD-Recovery
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: ecom
+  clusterResourceWhitelist: []
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ecom
+  namespace: argocd
+spec:
+  project: ecom
+  source:
+    repoURL: https://github.com/mleager/CICD-Recovery
+    targetRevision: main
+    path: deploy/charts/ecom
+    helm:
+      valueFiles:
+        - ../../envs/production/values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ecom
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # Without this, Argo CD retries a failed commit 5 times, and ignores newer
+    # commits meanwhile: a revert would wait for minutes behind a bad migration.
+    retry:
+      limit: 0
+    syncOptions:
+      - ServerSideApply=true

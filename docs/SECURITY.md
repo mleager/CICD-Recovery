@@ -51,4 +51,4 @@ No rule lets a pod in `ecom` reach the internet, apart from the start-up gap bel
 - **Self-approval.** One person can promote anything that passes verification.
 - **`breaks-below` is a declaration.** A wrong or missing one defeats the compatibility check. That gap is the subject of the unsafe-migration scenario.
 - **The lab CA's key lives in a cluster Secret.** Acceptable for a disposable cluster, not for production.
-- **The local Git mirror in `local` mode** has no authentication inside the cluster. Only Argo CD and `scenario.sh` (through port-forward) reach it.
+- **The local Git mirror in `local` mode** has no authentication. It is read-only over the network, and only Argo CD's repo server can reach it. Adding a commit needs `kubectl exec`, so cluster administrator access.

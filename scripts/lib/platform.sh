@@ -76,6 +76,10 @@ platform_release() {
         image_values ECOM_BASE 'images.app={reference}'
       )
       ;;
+    git-mirror)
+      release_namespace=argocd release_chart=deploy/charts/git-mirror values=()
+      mapfile -t images < <(image_values ARGOCD 'images.argocd={reference}')
+      ;;
     *) fail "unknown platform release: $1" ;;
   esac
   release_values=(--namespace "$release_namespace" "${values[@]}" "${images[@]}")

@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 # Creates the lab. Safe to run again: an existing cluster is kept.
-# Later milestone 3 tasks add the app.
+#
+# LAB_MODE=local (the default) deploys the commit that is checked out here, from a
+# Git mirror in the cluster. LAB_MODE=gitops deploys main from GitHub.
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 source "$ROOT/scripts/lib/platform.sh"
 load_versions
 
+LAB_MODE=${LAB_MODE:-local}
+[[ $LAB_MODE == local || $LAB_MODE == gitops ]] || fail "LAB_MODE must be local or gitops, not $LAB_MODE"
+
 check_prerequisites() {
   local tool
-  for tool in docker jq curl openssl; do
+  for tool in docker git jq curl openssl; do
     command -v "$tool" >/dev/null || fail "$tool is required"
   done
   docker info >/dev/null 2>&1 || fail 'Docker is not running, or this user cannot use it'
@@ -112,9 +117,30 @@ install_platform() {
   done
 }
 
+# deploy_app has Argo CD deploy the store, and waits until it runs.
+deploy_app() {
+  local revision='' url=git://git-mirror.argocd.svc/lab.git started=$SECONDS
+  if [[ $LAB_MODE == local ]]; then
+    install_release git-mirror
+    revision=$(git -C "$ROOT" rev-parse HEAD)
+    mirror_commit "$revision"
+    [[ -z $(git -C "$ROOT" status --porcelain -- deploy/charts/ecom deploy/envs) ]] \
+      || info 'WARNING: uncommitted changes to the ecom chart or its values are not deployed'
+    run_tool "$YQ_IMAGE" "(select(.kind == \"AppProject\").spec.sourceRepos[0], select(.kind == \"Application\").spec.source.repoURL) = \"$url\"" \
+      deploy/argocd/application.yaml </dev/null | lab_kubectl apply -f - >/dev/null
+    info "deploying commit ${revision:0:7} through Argo CD"
+  else
+    lab_kubectl apply -f deploy/argocd/application.yaml >/dev/null </dev/null
+    info 'deploying main from GitHub through Argo CD'
+  fi
+  wait_for_app "$revision" 300
+  info "the app is healthy ($((SECONDS - started)) s)"
+}
+
 check_prerequisites
 create_cluster
 install_platform
 install_release lab-data
-info "the lab is up ($SECONDS s). To use kubectl in this terminal:"
+deploy_app
+info "the lab is up ($SECONDS s): https://localhost:8443. To use kubectl in this terminal:"
 printf 'export KUBECONFIG=%q\n' "$LAB_KUBECONFIG"
