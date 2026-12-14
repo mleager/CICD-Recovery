@@ -48,4 +48,4 @@ Run on 2026-12-14 with `LAB_MODE=gitops`. Argo CD deployed `main` at `11c5849` d
 
 The first run found a fault in `lab-up`: it reported the app healthy at once, from the previous deployment's status. It now reads `main`'s commit from GitHub and waits for that one. The times above are from after the fix.
 
-Not tested yet: Argo CD noticing a new merge to `main` by itself.
+A new merge is picked up without anyone running `lab-up`: pull request 5 was merged at 23:45:08 UTC, and Argo CD showed its merge commit, `1aca80b`, at 23:45:53, 45 s later. The target is about a minute (60 s polling). That merge changed only scripts and docs, so nothing was redeployed.
