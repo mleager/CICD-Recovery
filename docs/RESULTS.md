@@ -4,14 +4,14 @@ Only outcomes of real runs (NFR-008). Each entry names the commit and the date.
 
 ## Milestone 3: lab and baseline
 
-Run on 2026-12-13 from a fresh clone of `dbca342`, with no cached charts. The workstation has 32 CPU threads and 62 GiB of memory. The store ran release 1.0.0 with the lab traffic on.
+Run on 2026-12-13 from a fresh clone of `028755c`, with no cached charts. The workstation has 32 CPU threads and 62 GiB of memory. The store ran release 1.0.0 with the lab traffic on.
 
 | Requirement | Target | Measured |
 |---|---|---|
 | NFR-003 setup time | 10 min | **3 min 36 s**, including the image downloads into the new nodes. The kind node image was already on the machine |
 | NFR-001 cluster memory | 8 GiB | **3.5 GiB** at most during setup, and 3.8 GiB in one reading after a release. Sum of `docker stats` for the 3 nodes |
 | NFR-007, FR-040 teardown | Nothing left | Containers, volumes and networks identical to before `lab-up` |
-| FR-028 traffic | Steady | In a separate 12-minute run on `db2f647` plus the traffic chart: 15,280 requests at 20 per second, none failed or throttled, 19.7–20.5% to each API pod |
+| FR-028 traffic | Steady | In a separate 12-minute run on `ee0588e` plus the traffic chart: 15,280 requests at 20 per second, none failed or throttled, 19.7–20.5% to each API pod |
 | FR-020 drift | One polling interval (60 s) | A changed replica count and a deleted NetworkPolicy were restored within about 1 s |
 | FR-021 failing migration | New pods never start | Sync `Failed`, reported after 12 s. The same API pods kept running, and the next good release deployed |
 | Requests during the failed migration, its revert and a good release | | 2,940 since the start, none failed |

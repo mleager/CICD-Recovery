@@ -14,5 +14,6 @@ kubeconfig*
 .vscode/
 .DS_Store
 
-# Portfolio-wide strategy, kept local
+# Notes kept local
 docs/PORTFOLIO_MASTER_CONTEXT.md
+docs/MANUAL_TESTING.md

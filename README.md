@@ -40,7 +40,7 @@ make lab-down                          # removes the whole lab
 make test                              # this repository's checks; needs no lab
 ```
 
-`make lab-limits` raises two Linux file-watcher limits, because the three nodes share the machine's limits and can run out ("too many open files"). It writes no file, so a reboot restores the defaults. `make lab-up` warns when the limits are low.
+`make lab-limits` raises two Linux file-watcher limits, because the three nodes share the machine's limits and can run out ("too many open files"). It writes no file, so a reboot restores the defaults and breaks a lab that is still there: run `make lab-limits`, `make lab-down` and `make lab-up`. `make lab-up` stops when the limits are too low.
 
 The store is at https://localhost:8443. Its certificate comes from the lab's own CA, so the browser warns about it. Argo CD deploys the **commit you have checked out**, so uncommitted changes to the app's chart or values don't count.
 

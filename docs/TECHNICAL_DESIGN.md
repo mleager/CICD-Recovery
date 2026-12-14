@@ -80,7 +80,7 @@ Everything downstream of Git (sync, migration, canary, analysis, abort) is ident
 - **Host port:** `127.0.0.1:8443` maps to NodePort 30443 on the control-plane node.
 - **Networking:** the default CNI, kindnet, which enforces NetworkPolicy (confirmed on 2026-12-13 for ingress and egress, on the same node and across nodes). Traffic through the host port reaches a pod on a worker node from the control-plane node's address, so the `ecom` ingress rule allows every caller on 8443 except pods; the `lab` namespace has its own rule. A new pod's first connection to an allowed service takes about a second, until kindnet knows the pod ([SECURITY.md](SECURITY.md#residual-risks)).
 - **Storage:** the bundled local-path provisioner.
-- **File watchers:** three nodes on one kernel can exhaust the default inotify limits. `make lab-limits` raises them until the next reboot, and `lab-up` warns when they are low.
+- **File watchers:** three nodes on one kernel can exhaust the default inotify limits. `make lab-limits` raises them until the next reboot, and `lab-up` stops when they are too low. Docker starts the nodes again after a reboot, but with the default limits `kube-proxy` fails and the cluster has no working network (seen on 2026-12-14).
 
 ## Platform (installed by `lab-up`)
 

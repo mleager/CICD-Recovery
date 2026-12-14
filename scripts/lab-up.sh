@@ -18,9 +18,10 @@ check_prerequisites() {
   done
   docker info >/dev/null 2>&1 || fail 'Docker is not running, or this user cannot use it'
   require_kind
-  # Too few of these show up later as "too many open files" in random pods.
+  # With too few, kube-proxy stops with "too many open files" and the cluster
+  # loses its network.
   if (($(sysctl -n fs.inotify.max_user_instances) < 512 || $(sysctl -n fs.inotify.max_user_watches) < 524288)); then
-    info 'WARNING: the file-watcher limits are low for a 3-node cluster. Run make lab-limits to raise them until the next reboot'
+    fail 'the file-watcher limits are too low for a 3-node cluster. Run make lab-limits (again after every reboot), then make lab-up'
   fi
 }
 
