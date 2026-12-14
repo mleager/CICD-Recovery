@@ -77,7 +77,7 @@ Everything downstream of Git (sync, migration, canary, analysis, abort) is ident
 
 `lab/kind.yaml`: one control-plane node and two workers. `lab-up` passes the node image, which `versions.env` pins by digest.
 - **Host port:** `127.0.0.1:8443` maps to NodePort 30443 on the control-plane node.
-- **Networking:** the default CNI, kindnet, which enforces NetworkPolicy (confirmed on 2026-12-13 for ingress and egress, on the same node and across nodes). Traffic through the host port reaches a pod on a worker node from the control-plane node's address, so the `ecom` ingress rule must allow that address.
+- **Networking:** the default CNI, kindnet, which enforces NetworkPolicy (confirmed on 2026-12-13 for ingress and egress, on the same node and across nodes). Traffic through the host port reaches a pod on a worker node from the control-plane node's address, so the `ecom` ingress rule must allow that address. A new pod's first connection to an allowed service takes about a second, until kindnet knows the pod ([SECURITY.md](SECURITY.md#residual-risks)).
 - **Storage:** the bundled local-path provisioner.
 - **File watchers:** three nodes on one kernel can exhaust the default inotify limits. `make lab-limits` raises them until the next reboot, and `lab-up` warns when they are low.
 
@@ -85,7 +85,7 @@ Everything downstream of Git (sync, migration, canary, analysis, abort) is ident
 
 Helm itself runs [from its image](#tools). The chart settings are in `lab/platform/`. `scripts/lib/platform.sh` adds each image from `versions.env`, so a digest is written in one place only.
 
-Measured on 2026-12-13, with an empty cluster plus this platform: about 3 GiB of memory for the three nodes, and 2.5 to 3.5 minutes from nothing, including every image download.
+Measured on 2026-12-13, with an empty cluster plus this platform: about 3 GiB of memory for the three nodes, and 2.5 to 3.5 minutes from nothing, including every image download. Adding the data services changed neither noticeably (2.7 GiB and 3 min 14 s).
 
 | Component | Install | Notes |
 |---|---|---|
@@ -98,6 +98,24 @@ Measured on 2026-12-13, with an empty cluster plus this platform: about 3 GiB of
 
 The `ecom` and `lab` namespaces enforce the Kubernetes `restricted` pod security standard, so the API server refuses a pod that breaks SEC-006's non-root, capability or seccomp rules. The standard doesn't cover a read-only root filesystem, which the chart sets.
 
+### Data services (`deploy/charts/lab-data`)
+
+| Part | How it's set up |
+|---|---|
+| PostgreSQL | Network logins need TLS and a password, only to the `ecom` database, and only as `ecom_app`, `ecom_migrator` or `postgres` (for `db-bootstrap`). Inside the pod, `psql -U postgres` needs no password, so scripts never handle the admin password |
+| `db-bootstrap` | A Helm hook that runs on every `lab-up`. It is idempotent: roles are created once and their passwords set again |
+| Mailpit | Refuses mail without STARTTLS. Captured mail is lost when its pod restarts |
+| Certificates | `ecom-tls`, `postgres-tls` and `mailpit-tls`, valid for 8000 hours, because nothing reloads a renewed one |
+| Network rules | The default deny, DNS, and the rules for these pods. The `ecom` chart adds its own pods' rules |
+
+The network rules select pods by label, so the other charts must use these:
+
+| Pods | Namespace | Labels |
+|---|---|---|
+| API | `ecom` | `app.kubernetes.io/name: ecom`, `app.kubernetes.io/component: api` |
+| migrate Job | `ecom` | `app.kubernetes.io/name: ecom`, `app.kubernetes.io/component: migrate` |
+| seed Job | `lab` | `app.kubernetes.io/name: seed` |
+
 ## `ecom` chart
 
 ### Templates
@@ -109,7 +127,7 @@ The `ecom` and `lab` namespaces enforce the Kubernetes `restricted` pod security
 | `service.yaml` | `Service ecom`: NodePort 30443 to 8443. The metrics port is **not** exposed |
 | `migrate-job.yaml` | PreSync hook, `hook-delete-policy: BeforeHookCreation,HookSucceeded`, `backoffLimit: 0`, runs `migrate up` |
 | `podmonitor.yaml` | Scrapes port 9464 and relabels `rollouts-pod-template-hash` into `rollouts_pod_template_hash` |
-| `networkpolicy.yaml` | Default deny in `ecom`; then the allows listed under SECURITY.md |
+| `networkpolicy.yaml` | The API and migrate rules listed under SECURITY.md. The default deny is in the lab-data chart, so an app sync can't remove it |
 | `pdb.yaml` | `minAvailable: 4` |
 
 ### Values (`deploy/envs/production/values.yaml`)
@@ -134,7 +152,7 @@ The chart renders `image: <repository>@<digest>`. The version and variant become
 | Setting | Value |
 |---|---|
 | Environment | `APP_ENV=production`, `HTTP_ADDR=0.0.0.0:8443`, `FRONTEND_ORIGIN`, `STATIC_DIR=/app/dist`, `TLS_CERT_FILE`/`TLS_KEY_FILE` (from the cert-manager Secret), `SSL_CERT_FILE` (the CA bundle), `MAIL_MODE=smtp`, `SMTP_HOST=mailpit.ecom.svc`, `SMTP_PORT=1025`, `SMTP_TLS_MODE=starttls`, `MAIL_FROM`, `METRICS_ADDR=0.0.0.0:9464`, `RATE_LIMIT_STORE=postgres`, `OTEL_SERVICE_NAME=ecom-api` |
-| From Secrets | `DATABASE_URL` (the `ecom_app` role, `sslmode=verify-full`, `sslrootcert`, `pool_max_conns`), `JWT_SECRET_BASE64`, `SMTP_USERNAME`, `SMTP_PASSWORD` |
+| From Secrets | `DATABASE_URL` (the `ecom_app` role, `sslmode=verify-full`, `sslrootcert=/etc/ecom/ca/ca.crt`; the chart appends `pool_max_conns`), `JWT_SECRET_BASE64`, `SMTP_USERNAME`, `SMTP_PASSWORD` |
 | Probes | Readiness: `GET /health/ready`, HTTPS, every 5 s, failure threshold 3. Liveness: `GET /health/live`, HTTPS, every 10 s, failure threshold 3. Startup: `/health/live`, up to 30 s. The kubelet doesn't verify the certificate, which is fine for probes |
 | Security context | `runAsNonRoot`, UID/GID 65532, `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`, `seccompProfile: RuntimeDefault`, `automountServiceAccountToken: false` |
 | Resources | Requests 100m CPU and 128 Mi; limit 256 Mi of memory and no CPU limit. Calibrated in Milestone 3 |

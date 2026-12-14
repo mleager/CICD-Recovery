@@ -1,0 +1,5 @@
+apiVersion: v2
+name: lab-data
+description: PostgreSQL, Mailpit, the database roles and the certificates. Installed by lab-up, never by Argo CD (ADR-0007).
+type: application
+version: 0.1.0

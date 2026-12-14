@@ -26,7 +26,7 @@ lab-up: ## Create the lab (safe to run again)
 lab-down: ## Delete the lab and check that nothing is left
 	@scripts/lab-down.sh
 
-ui: ## Open Argo CD, Grafana and Prometheus on localhost until Ctrl+C
+ui: ## Open Argo CD, Grafana, Prometheus and Mailpit on localhost until Ctrl+C
 	@scripts/lab-ui.sh
 
 rollout: ## Argo Rollouts command in the lab, e.g. CMD="get rollout ecom"

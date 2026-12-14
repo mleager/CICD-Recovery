@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates the lab. Safe to run again: an existing cluster is kept.
-# Later milestone 3 tasks add the data services and the app.
+# Later milestone 3 tasks add the app.
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 source "$ROOT/scripts/lib/platform.sh"
@@ -38,23 +38,41 @@ create_cluster() {
   lab_kubectl wait --for=condition=Ready nodes --all --timeout=180s >&2
 }
 
-# random_secret NAMESPACE NAME KEY [USERNAME] creates a Secret with one random
-# value, unless it exists. The value goes through pipes, never an argument.
-random_secret() {
+# create_secret NAMESPACE NAME FILTER creates a Secret, unless it exists. FILTER
+# is a jq expression for its values, where $random is a list of random strings.
+# The values go through pipes, never through arguments or files.
+create_secret() {
   if [[ -n $(lab_kubectl get secret "$2" --namespace "$1" --ignore-not-found --output name </dev/null) ]]; then
     return
   fi
-  openssl rand -hex 24 | tr -d '\n' | jq --raw-input --arg ns "$1" --arg name "$2" --arg key "$3" --arg user "${4:-}" '
-    {apiVersion: "v1", kind: "Secret", metadata: {namespace: $ns, name: $name},
-     stringData: ({($key): .} + if $user == "" then {} else {username: $user} end)}' \
+  for _ in 1 2 3; do openssl rand -hex 32; done \
+    | jq --raw-input --null-input --arg ns "$1" --arg name "$2" '
+        def database_url($user; $password):
+          "postgresql://\($user):\($password)@postgres.ecom.svc:5432/ecom?sslmode=verify-full&sslrootcert=/etc/ecom/ca/ca.crt";
+        [inputs] as $random
+        | {apiVersion: "v1", kind: "Secret", metadata: {namespace: $ns, name: $name}, stringData: ('"$3"')}' \
     | lab_kubectl create -f - >/dev/null
 }
 
+# In single quotes: $random belongs to jq.
+# shellcheck disable=SC2016
+create_secrets() {
+  create_secret monitoring grafana-admin '{username: "admin", password: $random[0]}'
+  create_secret ecom postgres-admin '{password: $random[0]}'
+  create_secret ecom ecom-db '{
+    "app-password": $random[0], "app-url": database_url("ecom_app"; $random[0]),
+    "migrator-password": $random[1], "migrator-url": database_url("ecom_migrator"; $random[1])}'
+  create_secret ecom ecom-app '{
+    "jwt-secret-base64": ($random[0] | @base64), "smtp-username": "ecom", "smtp-password": $random[1]}'
+}
+
 install_release() {
-  local started=$SECONDS
+  local started=$SECONDS chart
   info "installing $1"
   platform_release "$1"
-  lab_helm upgrade --install "$1" "$(fetch_chart "$release_chart")" "${release_values[@]}" \
+  chart=$release_chart
+  [[ $chart == */* ]] || chart=$(fetch_chart "$chart")
+  lab_helm upgrade --install "$1" "$chart" "${release_values[@]}" \
     --create-namespace --wait --wait-for-jobs --timeout 10m >/dev/null </dev/null \
     || { show_unready "$release_namespace"; fail "$1 did not become ready"; }
   info "$1 is ready ($((SECONDS - started)) s)"
@@ -62,6 +80,7 @@ install_release() {
 
 show_unready() {
   lab_kubectl get pods --namespace "$1" --output wide >&2 </dev/null || true
+  lab_kubectl get certificates --namespace "$1" >&2 </dev/null 2>&1 || true
   lab_kubectl get events --namespace "$1" --field-selector type=Warning --sort-by .lastTimestamp </dev/null 2>/dev/null | tail -n 15 >&2 || true
 }
 
@@ -86,7 +105,7 @@ install_ca() {
 install_platform() {
   local release
   lab_kubectl apply -f lab/platform/namespaces.yaml >/dev/null </dev/null
-  random_secret monitoring grafana-admin password admin
+  create_secrets
   for release in "${PLATFORM_RELEASES[@]}"; do
     install_release "$release"
     [[ $release != cert-manager ]] || install_ca
@@ -96,5 +115,6 @@ install_platform() {
 check_prerequisites
 create_cluster
 install_platform
+install_release lab-data
 info "the lab is up ($SECONDS s). To use kubectl in this terminal:"
 printf 'export KUBECONFIG=%q\n' "$LAB_KUBECONFIG"

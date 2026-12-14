@@ -1,0 +1,26 @@
+{{- $services := dict
+  "postgres" (list "postgres.ecom.svc" "postgres.ecom.svc.cluster.local" "postgres")
+  "mailpit" (list "mailpit.ecom.svc" "mailpit.ecom.svc.cluster.local" "mailpit")
+  "ecom" (list "localhost" "ecom.ecom.svc" "ecom.ecom.svc.cluster.local" "ecom") }}
+{{- range $name, $hosts := $services }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $name }}-tls
+  labels:
+    {{- include "lab-data.labels" $ | nindent 4 }}
+spec:
+  secretName: {{ $name }}-tls
+  # Nothing reloads a renewed certificate, so it lasts almost as long as the CA.
+  duration: 8000h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  usages: [digital signature, server auth]
+  dnsNames:
+    {{- toYaml $hosts | nindent 4 }}
+  issuerRef:
+    kind: ClusterIssuer
+    name: {{ $.Values.clusterIssuer }}
+{{- end }}

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# The platform's Helm releases. lab-up installs them; the same arguments render
+# The lab's Helm releases: the platform and the data services. lab-up installs them; the same arguments render
 # them for the repository checks. Sourced after common.sh and load_versions.
 # shellcheck disable=SC2034 # the scripts that source this file use the variables
 
 # image_values KEY FORMAT prints --set-string options for the image pinned as
 # KEY_IMAGE. FORMAT is a list of PATH=TEMPLATE, where a template may use
-# {registry}, {path}, {repository} (both together), {tag}, {digest} and {hex}.
+# {registry}, {path}, {repository} (both together), {tag}, {digest}, {hex} and
+# {reference} (all of it).
 image_values() {
   local key=$1_IMAGE ref name digest tag repository template
   shift
@@ -18,6 +19,7 @@ image_values() {
     template=${template//'{repository}'/$repository}
     template=${template//'{tag}'/$tag}
     template=${template//'{digest}'/$digest}
+    template=${template//'{reference}'/$ref}
     template=${template//'{hex}'/${digest#sha256:}}
     printf '%s\n' --set-string "$template"
   done
@@ -29,8 +31,9 @@ chart_image() {
 }
 
 # platform_release NAME sets release_namespace, release_chart and release_values.
+# release_chart is a path, or the versions.env key of a chart to download.
 platform_release() {
-  local component images=()
+  local component values=(--values "lab/platform/$1.yaml") images=()
   case $1 in
     cert-manager)
       release_namespace=cert-manager release_chart=CERT_MANAGER
@@ -64,9 +67,18 @@ platform_release() {
         image_values ARGOCD_REDIS 'redis.image.repository={repository}' 'redis.image.tag={tag}@{digest}'
       )
       ;;
+    lab-data)
+      # Its settings are in the chart's own values.yaml.
+      release_namespace=ecom release_chart=deploy/charts/lab-data values=()
+      mapfile -t images < <(
+        image_values POSTGRES 'images.postgres={reference}'
+        image_values MAILPIT 'images.mailpit={reference}'
+        image_values ECOM_BASE 'images.app={reference}'
+      )
+      ;;
     *) fail "unknown platform release: $1" ;;
   esac
-  release_values=(--namespace "$release_namespace" --values "lab/platform/$1.yaml" "${images[@]}")
+  release_values=(--namespace "$release_namespace" "${values[@]}" "${images[@]}")
 }
 # In install order: the Rollouts chart needs the ServiceMonitor CRD.
 PLATFORM_RELEASES=(cert-manager kube-prometheus-stack argo-rollouts argo-cd)

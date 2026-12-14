@@ -1,0 +1,74 @@
+# Creates the ecom_migrator and ecom_app roles and sets their passwords, with the
+# binary from the release image. It is idempotent, so it runs on every lab-up.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-bootstrap
+  labels:
+    app.kubernetes.io/name: db-bootstrap
+    {{- include "lab-data.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: db-bootstrap
+        {{- include "lab-data.labels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: db-bootstrap
+          image: {{ required "images.app is required" .Values.images.app }}
+          command: [db-bootstrap]
+          env:
+            - name: APP_ENV
+              value: production
+            - name: DB_HOST
+              value: postgres.ecom.svc
+            - name: DB_NAME
+              value: ecom
+            - name: DB_USER
+              value: postgres
+            - name: DB_SSLROOTCERT
+              value: /etc/ecom/ca/ca.crt
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-admin
+                  key: password
+            - name: MIGRATOR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ecom-db
+                  key: migrator-password
+            - name: APP_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ecom-db
+                  key: app-password
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            {{- include "lab-data.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: ca
+              mountPath: /etc/ecom/ca
+              readOnly: true
+      volumes:
+        - name: ca
+          configMap:
+            name: {{ .Values.caConfigMap }}

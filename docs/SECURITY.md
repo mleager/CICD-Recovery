@@ -42,9 +42,11 @@ The default is to deny all ingress and egress. Then:
 | `monitoring` namespace (Prometheus) | API pods | 9464 |
 | All pods in `ecom` | kube-dns | 53 |
 
-Nothing in `ecom` can reach the internet. Image pulls are done by the node, not by pods.
+No rule lets a pod in `ecom` reach the internet, apart from the start-up gap below. Image pulls are done by the node, not by pods.
 
 ## Residual risks
+
+- **Network rules start late for a new pod.** kindnet begins filtering a pod's outgoing traffic up to about 0.8 s after it starts (measured on 2026-12-13), and lets it through until then. Once, a pod that had been running for a few seconds also reached an internet address; that could not be reproduced in 400 rapid attempts. PostgreSQL wasn't exposed: pods without permission never reached it, even in that gap. Acceptable here, because only pinned images run. A production cluster would use a network plugin that blocks a pod until its rules are in place.
 
 - **Self-approval.** One person can promote anything that passes verification.
 - **`breaks-below` is a declaration.** A wrong or missing one defeats the compatibility check. That gap is the subject of the unsafe-migration scenario.
