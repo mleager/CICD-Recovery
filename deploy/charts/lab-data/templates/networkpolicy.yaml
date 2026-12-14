@@ -86,16 +86,22 @@ spec:
       ports:
         - port: 1025
 ---
+# Jobs that only talk to the database. The migrate Job belongs to the ecom chart,
+# but it runs before a sync applies that chart's network rules.
+{{- range $name, $labels := dict
+  "db-bootstrap" (dict "app.kubernetes.io/name" "db-bootstrap")
+  "migrate" (dict "app.kubernetes.io/name" "ecom" "app.kubernetes.io/component" "migrate") }}
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: db-bootstrap
+  name: {{ $name }}
   labels:
-    {{- include "lab-data.labels" . | nindent 4 }}
+    {{- include "lab-data.labels" $ | nindent 4 }}
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: db-bootstrap
+      {{- toYaml $labels | nindent 6 }}
   policyTypes: [Egress]
   egress:
     - to:
@@ -104,3 +110,4 @@ spec:
               app.kubernetes.io/name: postgres
       ports:
         - port: 5432
+{{- end }}

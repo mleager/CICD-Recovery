@@ -1,0 +1,49 @@
+# The API's rules. The default deny, DNS and the migrate Job's rule are in the
+# lab-data chart: the Job runs before a sync applies anything from this chart.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ecom-api
+  labels:
+    {{- include "ecom.selector" "api" | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "ecom.selector" "api" | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        # Seed and traffic.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: lab
+        # https://localhost:8443 arrives with a node's address. This allows
+        # every caller except other pods.
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - {{ .Values.podCIDR }}
+      ports:
+        - port: 8443
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: 9464
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: postgres
+      ports:
+        - port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mailpit
+      ports:
+        - port: 1025

@@ -1,0 +1,50 @@
+# Runs before anything else in a sync, with the new image (ADR-0008). If it
+# fails, the sync stops and the Rollout is never updated; the failed Job stays.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  labels:
+    {{- include "ecom.selector" "migrate" | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        {{- include "ecom.selector" "migrate" | nindent 8 }}
+        {{- include "ecom.release" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      {{- include "ecom.podSecurity" . | nindent 6 }}
+      containers:
+        - name: migrate
+          image: {{ include "ecom.image" . }}
+          command: [migrate, up]
+          env:
+            - name: APP_ENV
+              value: production
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: ecom-db
+                  key: migrator-url
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            {{- include "ecom.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: ca
+              mountPath: /etc/ecom/ca
+              readOnly: true
+      volumes:
+        - name: ca
+          configMap:
+            name: {{ .Values.migration.caConfigMap }}

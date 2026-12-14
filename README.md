@@ -1,6 +1,6 @@
 # Commerce Reliability Lab: Project 2, CI/CD recovery
 
-> **Status: design accepted, implementation in progress.** The lab cluster, its platform, PostgreSQL and Mailpit exist; the app is next. No scenario results exist yet. See [docs/](docs/README.md).
+> **Status: design accepted, implementation in progress.** The lab cluster, its platform, PostgreSQL, Mailpit and the app chart exist; deploying it through Argo CD is next. No scenario results exist yet. See [docs/](docs/README.md).
 
 A release passes every test, then fails real requests. This project builds the delivery pipeline that catches that on its own: it ships approved image digests through GitOps, exposes each release to a small share of traffic first, compares the new pods with the old ones using the application's own metrics, and aborts automatically when the new version is worse. It also shows when rolling back is *not* enough, because the database has already moved on.
 

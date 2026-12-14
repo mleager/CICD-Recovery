@@ -1,0 +1,139 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: ecom
+  labels:
+    {{- include "ecom.selector" "api" | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: 5
+  # A canary that isn't ready within 5 minutes aborts the rollout (FR-024).
+  progressDeadlineSeconds: 300
+  progressDeadlineAbort: true
+  selector:
+    matchLabels:
+      {{- include "ecom.selector" "api" | nindent 6 }}
+  strategy:
+    # Replica-based (ADR-0006). The steps and the analysis come in milestone 4.
+    canary:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        {{- include "ecom.selector" "api" | nindent 8 }}
+        {{- include "ecom.release" . | nindent 8 }}
+    spec:
+      {{- include "ecom.podSecurity" . | nindent 6 }}
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: api
+          image: {{ include "ecom.image" . }}
+          ports:
+            - name: https
+              containerPort: 8443
+            - name: metrics
+              containerPort: 9464
+          env:
+            - name: APP_ENV
+              value: production
+            - name: HTTP_ADDR
+              value: 0.0.0.0:8443
+            - name: FRONTEND_ORIGIN
+              value: {{ .Values.config.frontendOrigin }}
+            - name: STATIC_DIR
+              value: /app/dist
+            - name: TLS_CERT_FILE
+              value: /etc/ecom/tls/tls.crt
+            - name: TLS_KEY_FILE
+              value: /etc/ecom/tls/tls.key
+            - name: SSL_CERT_FILE
+              value: /etc/ecom/ca/ca.crt
+            - name: METRICS_ADDR
+              value: 0.0.0.0:9464
+            - name: OTEL_SERVICE_NAME
+              value: ecom-api
+            - name: RATE_LIMIT_STORE
+              value: postgres
+            - name: MAIL_MODE
+              value: smtp
+            - name: MAIL_FROM
+              value: {{ .Values.config.mailFrom }}
+            - name: SMTP_HOST
+              value: mailpit.ecom.svc
+            - name: SMTP_PORT
+              value: "1025"
+            - name: SMTP_TLS_MODE
+              value: starttls
+            - name: SMTP_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: ecom-app
+                  key: smtp-username
+            - name: SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ecom-app
+                  key: smtp-password
+            - name: JWT_SECRET_BASE64
+              valueFrom:
+                secretKeyRef:
+                  name: ecom-app
+                  key: jwt-secret-base64
+            # The Secret holds the URL; the pool size is a setting in Git.
+            - name: APP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: ecom-db
+                  key: app-url
+            - name: DATABASE_URL
+              value: $(APP_DATABASE_URL)&pool_max_conns={{ .Values.config.poolMaxConns }}
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: https
+              scheme: HTTPS
+            periodSeconds: 2
+            failureThreshold: 15
+          # Checks the database and the schema version.
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: https
+              scheme: HTTPS
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: https
+              scheme: HTTPS
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              # The API stops listening as soon as it gets SIGTERM. Waiting first
+              # lets every node stop sending it new connections.
+              sleep:
+                seconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- include "ecom.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: ca
+              mountPath: /etc/ecom/ca
+              readOnly: true
+            - name: tls
+              mountPath: /etc/ecom/tls
+              readOnly: true
+      volumes:
+        - name: ca
+          configMap:
+            name: {{ .Values.config.databaseCAConfigMap }}
+        - name: tls
+          secret:
+            secretName: ecom-tls
+            defaultMode: 0440

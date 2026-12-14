@@ -1,0 +1,15 @@
+# The desired state. Argo CD deploys what this file says on main.
+# image.* changes only through the promotion workflow or a revert. 1.0.0 is the
+# one exception: it predates the release workflow (docs/IMPLEMENTATION_PLAN.md).
+image:
+  repository: ghcr.io/mleager/ecom-base
+  version: 1.0.0
+  digest: sha256:00fc40884c550acadb2c577ad57af0d06d74329a13946704fd8ef87ac46e3d57
+  variant: base
+
+config:
+  frontendOrigin: https://localhost:8443
+  databaseCAConfigMap: lab-ca-bundle
+  poolMaxConns: 10
+
+replicas: 5

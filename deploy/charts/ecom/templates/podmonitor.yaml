@@ -1,0 +1,19 @@
+# Every series keeps the pod's hash as rollouts_pod_template_hash, which is how
+# the analysis tells canary from stable.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: ecom
+  labels:
+    {{- include "ecom.selector" "api" | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "ecom.selector" "api" | nindent 6 }}
+  podTargetLabels:
+    - rollouts-pod-template-hash
+    - app.kubernetes.io/version
+    - ecom.lab/variant
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 10s

@@ -23,7 +23,6 @@ Every release gets a canary, including rollbacks. A rollback to a known-good dig
 | Steps | `setWeight 20` → pause 3m → `40` → pause 2m → `60` → pause 2m → `80` → pause 2m → 100% | The longest exposure happens at the smallest share. A full rollout takes about 10 minutes |
 | `progressDeadlineSeconds` | 300 | A canary that isn't ready within 5 minutes counts as failed |
 | `progressDeadlineAbort` | `true` | Missing the deadline aborts the rollout instead of leaving it stuck |
-| `abortScaleDownDelaySeconds` | 30 | Aborted canary pods stay for 30 s, so the evidence export can capture them |
 | Background analysis | Starts at step 1, runs until 100% | Detection doesn't wait for the next step |
 
 With replica-based weights, "20%" means one pod out of five behind a single Service. Its real share of traffic is about 20%, and only as even as kube-proxy's balancing. The share actually measured is recorded with each result (NFR-005).
@@ -57,7 +56,7 @@ Rules:
 
 ### What abort does
 
-1. Argo Rollouts scales the canary ReplicaSet to 0 after 30 s and sends all traffic back to the stable pods.
+1. Argo Rollouts scales the canary ReplicaSet to 0 at once, and all traffic goes back to the stable pods. `abortScaleDownDelaySeconds` would keep the pods for a while, but it only works with a traffic router. So `scenario.sh` must save the canary's logs while the rollout runs, not after the abort.
 2. The Rollout becomes `Degraded`, and so does the Argo CD Application.
 3. Argo CD posts a `failure` commit status. The `deployment-events` workflow opens the revert PR ([ADR-0010](adr/0010-deployment-events-via-commit-statuses.md)).
 4. Until the revert merges, Git still names the bad digest. Argo CD shows the Application out of health but in sync. The Rollout won't retry the aborted revision by itself.

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: ecom
+description: The Ecom-Base application as an Argo Rollouts canary. Argo CD is the only thing that deploys it.
+type: application
+version: 0.1.0

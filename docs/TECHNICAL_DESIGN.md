@@ -77,7 +77,7 @@ Everything downstream of Git (sync, migration, canary, analysis, abort) is ident
 
 `lab/kind.yaml`: one control-plane node and two workers. `lab-up` passes the node image, which `versions.env` pins by digest.
 - **Host port:** `127.0.0.1:8443` maps to NodePort 30443 on the control-plane node.
-- **Networking:** the default CNI, kindnet, which enforces NetworkPolicy (confirmed on 2026-12-13 for ingress and egress, on the same node and across nodes). Traffic through the host port reaches a pod on a worker node from the control-plane node's address, so the `ecom` ingress rule must allow that address. A new pod's first connection to an allowed service takes about a second, until kindnet knows the pod ([SECURITY.md](SECURITY.md#residual-risks)).
+- **Networking:** the default CNI, kindnet, which enforces NetworkPolicy (confirmed on 2026-12-13 for ingress and egress, on the same node and across nodes). Traffic through the host port reaches a pod on a worker node from the control-plane node's address, so the `ecom` ingress rule allows every caller on 8443 except pods; the `lab` namespace has its own rule. A new pod's first connection to an allowed service takes about a second, until kindnet knows the pod ([SECURITY.md](SECURITY.md#residual-risks)).
 - **Storage:** the bundled local-path provisioner.
 - **File watchers:** three nodes on one kernel can exhaust the default inotify limits. `make lab-limits` raises them until the next reboot, and `lab-up` warns when they are low.
 
@@ -106,7 +106,7 @@ The `ecom` and `lab` namespaces enforce the Kubernetes `restricted` pod security
 | `db-bootstrap` | A Helm hook that runs on every `lab-up`. It is idempotent: roles are created once and their passwords set again |
 | Mailpit | Refuses mail without STARTTLS. Captured mail is lost when its pod restarts |
 | Certificates | `ecom-tls`, `postgres-tls` and `mailpit-tls`, valid for 8000 hours, because nothing reloads a renewed one |
-| Network rules | The default deny, DNS, and the rules for these pods. The `ecom` chart adds its own pods' rules |
+| Network rules | The default deny, DNS, and the rules for these pods. The `ecom` chart adds the API's rules |
 
 The network rules select pods by label, so the other charts must use these:
 
@@ -122,13 +122,13 @@ The network rules select pods by label, so the other charts must use these:
 
 | Template | Contents |
 |---|---|
-| `rollout.yaml` | `Rollout`, using the strategy in [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md#rollout) and a background analysis referencing `ecom-canary` |
-| `analysis-template.yaml` | `AnalysisTemplate ecom-canary`, with the metrics from RELEASE_STRATEGY.md and the Prometheus address as a value |
-| `service.yaml` | `Service ecom`: NodePort 30443 to 8443. The metrics port is **not** exposed |
+| `rollout.yaml` | `Rollout`, using the strategy in [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md#rollout). Milestone 4 adds the steps and a background analysis referencing `ecom-canary` |
+| `analysis-template.yaml` (milestone 4) | `AnalysisTemplate ecom-canary`, with the metrics from RELEASE_STRATEGY.md and the Prometheus address as a value |
+| `service.yaml` | `Service ecom`: NodePort 30443 to 8443. The metrics port is **not** exposed. Also a `PodDisruptionBudget` with `maxUnavailable: 1` |
 | `migrate-job.yaml` | PreSync hook, `hook-delete-policy: BeforeHookCreation,HookSucceeded`, `backoffLimit: 0`, runs `migrate up` |
-| `podmonitor.yaml` | Scrapes port 9464 and relabels `rollouts-pod-template-hash` into `rollouts_pod_template_hash` |
-| `networkpolicy.yaml` | The API and migrate rules listed under SECURITY.md. The default deny is in the lab-data chart, so an app sync can't remove it |
-| `pdb.yaml` | `minAvailable: 4` |
+| `podmonitor.yaml` | Scrapes port 9464 every 10 s and copies the pod's hash, version and variant onto every series (`rollouts_pod_template_hash`, `app_kubernetes_io_version`, `ecom_lab_variant`) |
+| `networkpolicy.yaml` | The API rules listed under SECURITY.md. The default deny is in the lab-data chart, so an app sync can't remove it. The migrate Job's rule is there too, because the Job runs before a sync applies this chart's rules |
+| `values.schema.json` | Refuses to render an image outside `ghcr.io/mleager/ecom-*` or without a digest |
 
 ### Values (`deploy/envs/production/values.yaml`)
 
@@ -145,6 +145,8 @@ config:
 replicas: 5
 ```
 
+The migrate Job has its own CA setting (`migration.caConfigMap`, in the chart's defaults). Otherwise the failing-health scenario would fail the migration first, and no canary would start.
+
 The chart renders `image: <repository>@<digest>`. The version and variant become pod labels and annotations, never part of the image reference. The `policy` check rejects a values file without a digest.
 
 ### Pod
@@ -153,10 +155,10 @@ The chart renders `image: <repository>@<digest>`. The version and variant become
 |---|---|
 | Environment | `APP_ENV=production`, `HTTP_ADDR=0.0.0.0:8443`, `FRONTEND_ORIGIN`, `STATIC_DIR=/app/dist`, `TLS_CERT_FILE`/`TLS_KEY_FILE` (from the cert-manager Secret), `SSL_CERT_FILE` (the CA bundle), `MAIL_MODE=smtp`, `SMTP_HOST=mailpit.ecom.svc`, `SMTP_PORT=1025`, `SMTP_TLS_MODE=starttls`, `MAIL_FROM`, `METRICS_ADDR=0.0.0.0:9464`, `RATE_LIMIT_STORE=postgres`, `OTEL_SERVICE_NAME=ecom-api` |
 | From Secrets | `DATABASE_URL` (the `ecom_app` role, `sslmode=verify-full`, `sslrootcert=/etc/ecom/ca/ca.crt`; the chart appends `pool_max_conns`), `JWT_SECRET_BASE64`, `SMTP_USERNAME`, `SMTP_PASSWORD` |
-| Probes | Readiness: `GET /health/ready`, HTTPS, every 5 s, failure threshold 3. Liveness: `GET /health/live`, HTTPS, every 10 s, failure threshold 3. Startup: `/health/live`, up to 30 s. The kubelet doesn't verify the certificate, which is fine for probes |
+| Probes | Readiness: `GET /health/ready`, HTTPS, every 5 s, timeout 3 s, failure threshold 3. Liveness: `GET /health/live`, HTTPS, every 10 s, failure threshold 3. Startup: `/health/live`, up to 30 s. The kubelet doesn't verify the certificate, which is fine for probes |
 | Security context | `runAsNonRoot`, UID/GID 65532, `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`, `seccompProfile: RuntimeDefault`, `automountServiceAccountToken: false` |
 | Resources | Requests 100m CPU and 128 Mi; limit 256 Mi of memory and no CPU limit. Calibrated in Milestone 3 |
-| Graceful stop | `terminationGracePeriodSeconds: 30`. The API drains on SIGTERM |
+| Graceful stop | A 5 s `preStop` sleep, so nodes stop sending new connections before the API stops listening. Then the API drains on SIGTERM, within `terminationGracePeriodSeconds: 30` |
 
 The migrate Job uses the same image and security context, with `DATABASE_URL` for `ecom_migrator`.
 
