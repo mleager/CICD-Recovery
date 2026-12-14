@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 SHELL := /usr/bin/env bash
 
-.PHONY: help test lint policy lab-limits lab-up lab-down ui rollout
+.PHONY: help test lint render policy lab-limits lab-up lab-down ui rollout
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -11,10 +11,13 @@ help: ## List targets
 test: ## All repository checks (same as the ci workflow)
 	@scripts/test.sh all
 
-lint: ## actionlint and shellcheck, from pinned images
+lint: ## actionlint, shellcheck and helm lint, from pinned images
 	@scripts/test.sh lint
 
-policy: ## Pinning and permissions policy
+render: ## Render the charts and check them against the schemas
+	@scripts/test.sh render
+
+policy: ## Pinning, permissions and pod security policy
 	@scripts/test.sh policy
 
 lab-limits: ## Raise the file-watcher limits until the next reboot (asks for sudo)

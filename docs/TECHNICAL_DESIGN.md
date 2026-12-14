@@ -54,7 +54,7 @@ The workstation needs Linux with Docker, kind, and the usual shell tools (`make`
 | Argo Rollouts plugin | Image `quay.io/argoproj/kubectl-argo-rollouts`, in the controller's version. By hand: `make rollout` |
 | Helm | Image `alpine/helm`, a community image, because Helm publishes none of its own |
 | k6 | Image, inside the cluster |
-| Lint and schema checks | Images, through `make test` |
+| actionlint, shellcheck, kubeconform, yq | Images, through `make test` |
 | Argo CD | Runs in the cluster. Its CLI isn't needed: `kubectl` reads the Application |
 
 - **In the scripts,** helper functions in `scripts/lib/common.sh` wrap the `docker run` commands.
@@ -147,7 +147,7 @@ replicas: 5
 
 The migrate Job has its own CA setting (`migration.caConfigMap`, in the chart's defaults). Otherwise the failing-health scenario would fail the migration first, and no canary would start.
 
-The chart renders `image: <repository>@<digest>`. The version and variant become pod labels and annotations, never part of the image reference. The `policy` check rejects a values file without a digest.
+The chart renders `image: <repository>@<digest>`. The version and variant become pod labels and annotations, never part of the image reference. `values.schema.json` rejects a values file without a digest.
 
 ### Pod
 

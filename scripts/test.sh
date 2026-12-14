@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The repository's checks. The ci workflow runs the same targets, so a local
-# pass means a CI pass. Usage: scripts/test.sh [lint|policy|all]
+# pass means a CI pass. Usage: scripts/test.sh [lint|render|policy|all]
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
+source "$ROOT/scripts/lib/render.sh"
 load_versions
 
 lint() {
@@ -11,8 +12,18 @@ lint() {
   info 'shellcheck'
   local scripts=()
   mapfile -t scripts < <(cd "$ROOT" && git ls-files --cached --others --exclude-standard -- '*.sh')
-  ((${#scripts[@]})) || { info 'no shell scripts'; return; }
   run_tool "$SHELLCHECK_IMAGE" --external-sources --source-path=SCRIPTDIR "${scripts[@]}"
+  info 'helm lint'
+  local chart
+  for chart in "${OWN_CHARTS[@]}"; do
+    chart_args "$chart"
+    run_tool "$HELM_IMAGE" lint --strict --quiet "$chart_path" "${chart_options[@]}"
+  done
+}
+
+render() {
+  info 'render'
+  "$ROOT/scripts/render-check.sh"
 }
 
 policy() {
@@ -22,8 +33,9 @@ policy() {
 
 case ${1:-all} in
   lint) lint ;;
+  render) render ;;
   policy) policy ;;
-  all) lint; policy ;;
-  *) fail "unknown check: $1 (lint, policy or all)" ;;
+  all) lint; render; policy ;;
+  *) fail "unknown check: $1 (lint, render, policy or all)" ;;
 esac
 info 'all checks passed'

@@ -73,9 +73,9 @@ Triggers: `pull_request`, `push` to `main`. These are the required checks for `m
 
 | Check | What it runs |
 |---|---|
-| `lint` | `actionlint` (it also runs shellcheck on `run:` blocks), `shellcheck` on every `*.sh`, and from milestone 3 `helm lint` on every chart. YAML syntax is covered by actionlint, helm and kubeconform, so there's no separate yamllint |
-| `render` | `helm template` of the `ecom` chart with the production values, validated with `kubeconform` against Kubernetes and the Argo Rollouts / Argo CD / monitoring CRD schemas |
-| `policy` | `scripts/policy-check.sh` on the rendered manifests and lab files: every `image:` is pinned by digest (SEC-003), no `latest`, the pod security settings of SEC-006 are present, and the metrics port isn't exposed by any Service other than the PodMonitor's. On a promotion PR it also checks that the diff touches only `image.*` |
+| `lint` | `actionlint` (it also runs shellcheck on `run:` blocks), `shellcheck` on every `*.sh`, and `helm lint` on both charts. YAML syntax is covered by actionlint, helm and kubeconform, so there's no separate yamllint |
+| `render` | `helm template` of the `ecom` chart with the production values, the `lab-data` chart and the lab's own manifests, validated with `kubeconform`. The custom resource schemas are generated from the platform charts pinned in `versions.env`, so they match the cluster. Unknown fields are errors |
+| `policy` | `scripts/policy-check.sh` on the rendered manifests and lab files: every `image:` is pinned by digest (SEC-003), no `latest`, the pod security settings of SEC-006 and a memory limit are present, no chart contains a Secret, and no Service exposes the metrics port. The platform charts are rendered too, for the image rule only. On a promotion PR it also checks that the diff touches only `image.*` |
 | `analysis-queries` | `promtool` checks the PromQL in the AnalysisTemplates for syntax. The real test is in the lab ([TEST_PLAN.md](TEST_PLAN.md)) |
 
 Every check runs its tool from an image pinned by digest in `versions.env` (`make test` locally, the same targets in `ci`), so local and CI results match.

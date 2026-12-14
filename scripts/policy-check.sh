@@ -2,9 +2,12 @@
 # Repository policy (SEC-002, SEC-003, NFR-002):
 #   - every workflow sets top-level permissions and pins actions to a commit SHA
 #   - every image reference is pinned by digest, and nothing uses :latest
-# Later milestones add the rendered-manifest checks (pod security, metrics port).
+#   - the rendered charts follow scripts/lib/policy.jq (images, pod security,
+#     the metrics port)
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
+source "$ROOT/scripts/lib/render.sh"
+load_versions
 cd "$ROOT"
 
 errors=0
@@ -45,6 +48,17 @@ while IFS= read -r hit; do
   bad "uses :latest: $hit"
 done < <(git ls-files --cached --others --exclude-standard -- '*.yaml' '*.yml' '*.env' '*.sh' Makefile \
   | xargs -r grep -nE '[a-z0-9]:latest([^a-z0-9-]|$)' | grep -v 'scripts/policy-check.sh' || true)
+
+# The rendered charts, with the settings the lab uses.
+render_all
+for file in "$RENDERED"/*.json; do
+  name=$(basename "$file" .json) own=false
+  [[ " ${PLATFORM_RELEASES[*]} " == *" $name "* ]] || own=true
+  violations=$(jq --raw-output --arg name "$name" --argjson own "$own" --from-file scripts/lib/policy.jq "$file")
+  while IFS= read -r hit; do
+    [[ -z $hit ]] || bad "$hit"
+  done <<<"$violations"
+done
 
 ((errors == 0)) || fail "$errors policy violation(s)"
 info 'policy passed'

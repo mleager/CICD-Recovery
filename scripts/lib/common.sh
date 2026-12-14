@@ -20,7 +20,7 @@ load_versions() {
 run_tool() {
   local image=$1
   shift
-  docker run --rm --quiet --network none --user "$(id -u):$(id -g)" \
+  docker run --rm --quiet --interactive --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
     -v "$ROOT:/repo:ro" -w /repo "$image" "$@"
 }
 
