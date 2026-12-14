@@ -1,0 +1,66 @@
+# Reports every deployment to GitHub as a commit status (ADR-0010). Tested against
+# a local stand-in for GitHub; lab-up doesn't install it until milestone 8.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-notifications-cm
+  namespace: argocd
+data:
+  service.webhook.github-status: |
+    url: https://api.github.com
+    headers:
+      - name: Authorization
+        value: Bearer $github-token
+      - name: Accept
+        value: application/vnd.github+json
+      - name: Content-Type
+        value: application/json
+  template.status-pending: |
+    webhook:
+      github-status:
+        method: POST
+        path: /repos/mleager/CICD-Recovery/statuses/{{.app.status.operationState.operation.sync.revision}}
+        body: |
+          {"context": "deploy/production", "state": "pending", "description": "Migration and rollout started"}
+  template.status-error: |
+    webhook:
+      github-status:
+        method: POST
+        path: /repos/mleager/CICD-Recovery/statuses/{{.app.status.operationState.operation.sync.revision}}
+        body: |
+          {"context": "deploy/production", "state": "error", "description": "The sync or its migration failed"}
+  template.status-success: |
+    webhook:
+      github-status:
+        method: POST
+        path: /repos/mleager/CICD-Recovery/statuses/{{.app.status.operationState.operation.sync.revision}}
+        body: |
+          {"context": "deploy/production", "state": "success", "description": "Synced and healthy"}
+  template.status-failure: |
+    webhook:
+      github-status:
+        method: POST
+        path: /repos/mleager/CICD-Recovery/statuses/{{.app.status.operationState.operation.sync.revision}}
+        body: |
+          {"context": "deploy/production", "state": "failure", "description": "The rollout aborted or the app is unhealthy"}
+  # Right after a sync, Argo CD still shows the previous release's health for a
+  # moment. The last two triggers wait 10 s, so that they don't report it.
+  trigger.on-sync-running: |
+    - when: app.status.operationState != nil and app.status.operationState.phase == 'Running'
+      oncePer: app.status.operationState.operation.sync.revision
+      send: [status-pending]
+  trigger.on-sync-failed: |
+    - when: app.status.operationState != nil and app.status.operationState.phase in ['Error', 'Failed']
+      oncePer: app.status.operationState.operation.sync.revision
+      send: [status-error]
+  trigger.on-deployed: |
+    - when: app.status.operationState != nil and app.status.operationState.phase == 'Succeeded' and app.status.health.status == 'Healthy' and time.Now().Sub(time.Parse(app.status.operationState.finishedAt)).Seconds() >= 10
+      oncePer: app.status.operationState.operation.sync.revision
+      send: [status-success]
+  trigger.on-health-degraded: |
+    - when: app.status.operationState != nil and app.status.operationState.phase == 'Succeeded' and app.status.health.status == 'Degraded' and time.Now().Sub(time.Parse(app.status.operationState.finishedAt)).Seconds() >= 10
+      oncePer: app.status.operationState.operation.sync.revision
+      send: [status-failure]
+  subscriptions: |
+    - recipients: [github-status]
+      triggers: [on-sync-running, on-sync-failed, on-deployed, on-health-degraded]

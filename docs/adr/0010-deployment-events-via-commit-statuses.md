@@ -63,8 +63,28 @@ The token can't change code, configuration or deployments; it can only label com
 ## Risks
 
 - **The token expires** and notifications stop silently. Mitigation: `lab-up` warns when the token is missing or invalid, and the runbook lists how to renew it.
-- **The trigger behaviour is GitHub's** (workflows started by statuses a PAT creates) and Argo CD's (the webhook template). The GitHub half is confirmed below. The Argo CD half is checked at the start of milestone 3, before anything depends on it.
+- **The trigger behaviour is GitHub's** (workflows started by statuses a PAT creates) and Argo CD's (the webhook template). Both halves are confirmed below.
 
-## Spike result (2026-12-12)
+## Spike result: GitHub (2026-12-12)
 
 **Kept.** The maintainer posted a `deploy/production` status on `84a62ba` through the REST API with a fine-grained personal access token. It started an [`on: status` run](https://github.com/mleager/CICD-Recovery/actions/runs/49028297325) on `main` one second later.
+
+## Spike result: Argo CD (2026-12-13)
+
+**Kept.** In the lab, Argo CD 3.6.3 posted statuses to a local stand-in for GitHub's endpoint, which checked the path, the bearer token and GitHub's documented rules for the body. Nothing was sent to GitHub, so a post from the cluster to `api.github.com` is still untested. The settings are in [`deploy/argocd/notifications.yaml`](../../deploy/argocd/notifications.yaml); milestone 8 installs them.
+
+| Deployment | Statuses on its commit |
+|---|---|
+| Good release | `pending`, `success` |
+| Failing migration | `pending`, `error` |
+| Aborted rollout | `pending`, `failure` |
+| Revert of the aborted rollout | `pending`, `success` |
+| Revert of the failing migration | None: the cluster already matches it, so nothing is synced |
+| Commit that doesn't change the app | None |
+
+What milestone 8 must allow for:
+
+- **Stale health.** Just after a sync, Argo CD still shows the previous release's health for a moment. In 2 releases it reported `success` before the rollout had finished. The triggers for `success` and `failure` now wait until 10 s after the sync. The 5 good releases and 2 aborts run since then were all reported correctly.
+- **A `success` can be about a minute late** when the app is healthy within those 10 s, because the trigger is only checked again at the next refresh (53 s and 77 s in two tests).
+- **A commit can stay `pending`** if a newer one replaces it before it finishes.
+- **Lost statuses.** When GitHub answers 503, Argo CD tries 4 times over about 7 s, and tries again when the Application next changes. A `pending` was lost this way. When the token is rejected (401) it doesn't retry. Both appear only in the notifications controller's log, which never contained the token.

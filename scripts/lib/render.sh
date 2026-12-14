@@ -8,7 +8,8 @@ source "$ROOT/scripts/lib/platform.sh"
 RENDERED=.cache/render
 CRD_SCHEMAS=.cache/crd-schemas
 OWN_CHARTS=(ecom lab-data git-mirror lab-traffic)
-MANIFESTS=(lab/platform/namespaces.yaml lab/platform/lab-ca.yaml deploy/argocd/application.yaml)
+MANIFESTS=(lab/platform/namespaces.yaml lab/platform/lab-ca.yaml deploy/argocd/application.yaml
+  deploy/argocd/notifications.yaml)
 
 # chart_args NAME sets chart_path and chart_options for helm lint and template.
 chart_args() {
