@@ -34,4 +34,18 @@ What test pods could reach, after waiting 5 s for their network rules:
 | `ecom`, API labels | no | no | yes | yes | no |
 | `ecom`, migrate labels | no | no | yes | no | no |
 
-Not tested yet: `LAB_MODE=gitops`, which needs this milestone on `main`.
+### Deploying from GitHub
+
+Run on 2026-12-14 with `LAB_MODE=gitops`. Argo CD deployed `main` at `11c5849` directly from GitHub, without a token.
+
+| Starting point | Result |
+|---|---|
+| Another setting deployed in local mode | `main`'s setting was back and healthy after 25 s |
+| A failed migration | Healthy on `main` after 29 s |
+| An aborted rollout | Healthy on `main` after 14 s |
+| A changed replica count | Restored within 5 s |
+| Back to local mode | Healthy from the in-cluster mirror |
+
+The first run found a fault in `lab-up`: it reported the app healthy at once, from the previous deployment's status. It now reads `main`'s commit from GitHub and waits for that one. The times above are from after the fix.
+
+Not tested yet: Argo CD noticing a new merge to `main` by itself.

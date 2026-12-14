@@ -131,7 +131,7 @@ install_platform() {
 
 # deploy_app has Argo CD deploy the store, and waits until it runs.
 deploy_app() {
-  local revision='' url=git://git-mirror.argocd.svc/lab.git started=$SECONDS
+  local revision url=git://git-mirror.argocd.svc/lab.git started=$SECONDS
   if [[ $LAB_MODE == local ]]; then
     install_release git-mirror
     revision=$(git -C "$ROOT" rev-parse HEAD)
@@ -142,8 +142,11 @@ deploy_app() {
       deploy/argocd/application.yaml </dev/null | lab_kubectl apply -f - >/dev/null
     info "deploying commit ${revision:0:7} through Argo CD"
   else
+    url=$(sed -n 's/^ *repoURL: //p' deploy/argocd/application.yaml)
+    revision=$(GIT_TERMINAL_PROMPT=0 git ls-remote "$url" refs/heads/main | cut -f1) || true
+    [[ $revision =~ ^[0-9a-f]{40}$ ]] || fail "could not read main from $url"
     lab_kubectl apply -f deploy/argocd/application.yaml >/dev/null </dev/null
-    info 'deploying main from GitHub through Argo CD'
+    info "deploying main (${revision:0:7}) from GitHub through Argo CD"
   fi
   wait_for_app "$revision" 300
   info "the app is healthy ($((SECONDS - started)) s)"
