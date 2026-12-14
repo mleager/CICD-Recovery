@@ -87,25 +87,30 @@ mirror_commit() {
   ((status == 0)) || fail 'could not copy the commit to the Git mirror'
 }
 
-# wait_for_app REVISION SECONDS waits until the cluster matches REVISION (any, if
-# empty) and the app is healthy. It stops early when the sync or rollout failed.
+# wait_for_app REVISION SECONDS waits until the cluster matches REVISION and the
+# app is healthy. It stops early when the sync or rollout failed.
 # A revert can match without a sync, when the reverted commit never got through.
+# Right after a sync, Argo CD still shows the old health for a moment (ADR-0010),
+# so a result counts when two checks in a row give it.
 wait_for_app() {
-  local deadline=$((SECONDS + $2)) app state=waiting message
+  local deadline=$((SECONDS + $2)) app state=waiting previous message
   lab_kubectl annotate application ecom --namespace argocd argocd.argoproj.io/refresh=hard --overwrite >/dev/null </dev/null
   while ((SECONDS < deadline)); do
     app=$(lab_kubectl get application ecom --namespace argocd --output json </dev/null)
+    previous=$state
     state=$(jq --raw-output --arg wanted "$1" '
       .status as $s | ($s.operationState // {}) as $op
-      | if $s.sync.revision == null or ($wanted != "" and $s.sync.revision != $wanted) or $op.phase == "Running" then "waiting"
+      | if $s.sync.revision != $wanted or $s.sync.comparedTo.source.repoURL != .spec.source.repoURL or $op.phase == "Running" then "waiting"
         elif $s.sync.status == "Synced" and $s.health.status == "Healthy" then "done"
         elif $s.sync.status == "Synced" and $s.health.status == "Degraded" then "failed"
         elif ($op.phase == "Failed" or $op.phase == "Error") and $op.syncResult.revision == $s.sync.revision then "failed"
         else "waiting" end' <<<"$app")
-    case $state in
-      done) return 0 ;;
-      failed) break ;;
-    esac
+    if [[ $state == "$previous" ]]; then
+      case $state in
+        done) return 0 ;;
+        failed) break ;;
+      esac
+    fi
     sleep 2
   done
   message=$(jq --raw-output '.status | "sync \(.sync.status), health \(.health.status): " +
