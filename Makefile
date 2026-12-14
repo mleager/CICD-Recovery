@@ -1,9 +1,9 @@
 # Commerce Reliability Lab, Project 2. Targets grow with each milestone
-# (docs/IMPLEMENTATION_PLAN.md); lab and scenario targets arrive in milestone 3.
+# (docs/IMPLEMENTATION_PLAN.md).
 .DEFAULT_GOAL := help
 SHELL := /usr/bin/env bash
 
-.PHONY: help test lint policy
+.PHONY: help test lint render policy lab-limits lab-up lab-down ui rollout
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -11,8 +11,26 @@ help: ## List targets
 test: ## All repository checks (same as the ci workflow)
 	@scripts/test.sh all
 
-lint: ## actionlint and shellcheck, from pinned images
+lint: ## actionlint, shellcheck and helm lint, from pinned images
 	@scripts/test.sh lint
 
-policy: ## Pinning and permissions policy
+render: ## Render the charts and check them against the schemas
+	@scripts/test.sh render
+
+policy: ## Pinning, permissions and pod security policy
 	@scripts/test.sh policy
+
+lab-limits: ## Raise the file-watcher limits until the next reboot (asks for sudo)
+	sudo sysctl fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288
+
+lab-up: ## Create the lab (safe to run again)
+	@scripts/lab-up.sh
+
+lab-down: ## Delete the lab and check that nothing is left
+	@scripts/lab-down.sh
+
+ui: ## Open Argo CD, Grafana, Prometheus and Mailpit on localhost until Ctrl+C
+	@scripts/lab-ui.sh
+
+rollout: ## Argo Rollouts command in the lab, e.g. CMD="get rollout ecom"
+	@source scripts/lib/common.sh && load_versions && lab_rollouts --namespace ecom $(or $(CMD),--help)

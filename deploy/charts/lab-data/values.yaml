@@ -1,0 +1,12 @@
+# lab-up sets the images from versions.env; the chart refuses to render without them.
+images:
+  postgres: ""
+  mailpit: ""
+  app: ""
+
+postgres:
+  storage: 2Gi
+
+# From lab/platform/lab-ca.yaml and lab-up.
+clusterIssuer: lab-ca
+caConfigMap: lab-ca-bundle

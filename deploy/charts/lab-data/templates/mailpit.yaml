@@ -1,0 +1,86 @@
+# Captures all mail; nothing leaves the cluster. STARTTLS is required, and any
+# SMTP credentials are accepted, as in Ecom-Base's deployment profile.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailpit
+  labels:
+    app.kubernetes.io/name: mailpit
+    {{- include "lab-data.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: mailpit
+  ports:
+    - name: smtp
+      port: 1025
+      targetPort: smtp
+    - name: http
+      port: 8025
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailpit
+  labels:
+    app.kubernetes.io/name: mailpit
+    {{- include "lab-data.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mailpit
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mailpit
+        {{- include "lab-data.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mailpit
+          image: {{ required "images.mailpit is required" .Values.images.mailpit }}
+          args:
+            - --smtp-tls-cert=/etc/ecom/tls/tls.crt
+            - --smtp-tls-key=/etc/ecom/tls/tls.key
+            - --smtp-require-starttls
+            - --smtp-auth-accept-any
+          ports:
+            - name: smtp
+              containerPort: 1025
+            - name: http
+              containerPort: 8025
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            {{- include "lab-data.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/ecom/tls
+              readOnly: true
+            # Captured mail lives here and goes away with the pod.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tls
+          secret:
+            secretName: mailpit-tls
+            defaultMode: 0440
+        - name: tmp
+          emptyDir: {}

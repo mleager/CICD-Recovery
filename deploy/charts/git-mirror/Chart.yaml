@@ -1,0 +1,5 @@
+apiVersion: v2
+name: git-mirror
+description: A read-only copy of this repository inside the cluster, for the lab's local mode. Installed by lab-up.
+type: application
+version: 0.1.0

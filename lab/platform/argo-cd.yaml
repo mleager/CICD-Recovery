@@ -1,0 +1,14 @@
+# Images are set from versions.env (scripts/lib/platform.sh).
+fullnameOverride: argocd
+dex:
+  enabled: false
+# The chart has no switch for this controller, so it runs no pods.
+applicationSet:
+  replicas: 0
+configs:
+  cm:
+    # A merge reaches the cluster within about a minute, without a webhook.
+    timeout.reconciliation: 60s
+    timeout.reconciliation.jitter: 0s
+notifications:
+  enabled: true

@@ -1,6 +1,6 @@
 # Commerce Reliability Lab: Project 2, CI/CD recovery
 
-> **Status: design accepted, implementation not started.** No results exist yet. See [docs/](docs/README.md).
+> **Status: design accepted, implementation in progress.** `make lab-up` brings up the store on release 1.0.0 through Argo CD, with a catalog and steady test traffic. Canary analysis is next. No scenario has run yet; [RESULTS.md](docs/RESULTS.md) has the lab's measurements. See [docs/](docs/README.md).
 
 A release passes every test, then fails real requests. This project builds the delivery pipeline that catches that on its own: it ships approved image digests through GitOps, exposes each release to a small share of traffic first, compares the new pods with the old ones using the application's own metrics, and aborts automatically when the new version is worse. It also shows when rolling back is *not* enough, because the database has already moved on.
 
@@ -26,13 +26,28 @@ Every incident here is a deliberate simulation in a local kind cluster.
 | Unsafe migration | `ecom-cicd-migration` variant image | Rolling back the code doesn't help; the recovery is operational |
 | Expand and contract | `ecom-cicd-expand`, then `ecom-cicd-contract` | The schema changes with no errors, and rolling back stays safe |
 
+## Run the lab
+
+You need Linux with Docker, kind (the version in [versions.env](versions.env)), `make`, `git`, `jq`, `openssl` and `curl`. Every other tool runs from a pinned image. Your own `kubectl` is optional.
+
+```bash
+make lab-limits                        # once after each reboot; asks for sudo
+make lab-up                            # create everything, deploy the store and start test traffic; safe to run again
+make ui                                # open Argo CD, Grafana, Prometheus and Mailpit
+export KUBECONFIG="$PWD/.cache/kubeconfig"
+kubectl get nodes
+make lab-down                          # removes the whole lab
+make test                              # this repository's checks; needs no lab
+```
+
+`make lab-limits` raises two Linux file-watcher limits, because the three nodes share the machine's limits and can run out ("too many open files"). It writes no file, so a reboot restores the defaults and breaks a lab that is still there: run `make lab-limits`, `make lab-down` and `make lab-up`. `make lab-up` stops when the limits are too low.
+
+The store is at https://localhost:8443. Its certificate comes from the lab's own CA, so the browser warns about it. Argo CD deploys the **commit you have checked out**, so uncommitted changes to the app's chart or values don't count.
+
 ## Planned commands
 
 ```bash
-make lab-up                            # kind cluster, platform, baseline release 1.0.0
-make test                              # this repository's checks
 make scenario-run SCENARIO=faulty-release
-make lab-down                          # removes everything
 ```
 
 ## Stack

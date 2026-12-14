@@ -1,0 +1,10 @@
+# Images are set from versions.env (scripts/lib/platform.sh).
+controller:
+  replicas: 1
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+# The canary is replica-based (ADR-0006), so no traffic router needs access.
+providerRBAC:
+  enabled: false

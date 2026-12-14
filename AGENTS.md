@@ -7,9 +7,10 @@ Project 2 of the Commerce Reliability Lab: the delivery pipeline for the Ecom-Ba
 | Purpose | Command |
 |---|---|
 | All checks (same as the `ci` workflow) | `make test` |
-| One check | `make lint`, `make policy` |
+| One check | `make lint`, `make render`, `make policy` |
+| Create or update the lab, delete it | `make lab-up`, `make lab-down` |
 
-Check tools run from images pinned in `versions.env`; Docker is the only local requirement so far. A new tool goes into `versions.env` with its version, release date and digest.
+Tools run from images pinned in `versions.env`; only Docker and kind are installed locally ([Tools](docs/TECHNICAL_DESIGN.md#tools)). A new tool, chart or image goes into `versions.env` with its version, release date and digest or checksum.
 
 ## Rules that must hold
 

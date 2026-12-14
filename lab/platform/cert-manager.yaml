@@ -1,0 +1,5 @@
+# Images are set from versions.env (scripts/lib/platform.sh).
+crds:
+  enabled: true
+prometheus:
+  enabled: false

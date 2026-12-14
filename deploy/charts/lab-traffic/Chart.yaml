@@ -1,0 +1,5 @@
+apiVersion: v2
+name: lab-traffic
+description: Fills the lab's catalog, then sends steady shopping traffic. Installed by lab-up after the app is healthy.
+type: application
+version: 0.1.0

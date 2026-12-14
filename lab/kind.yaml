@@ -1,0 +1,15 @@
+# The lab cluster (docs/TECHNICAL_DESIGN.md, kind cluster). lab-up passes the
+# node image, so its digest stays in versions.env.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: ecom-lab
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # https://localhost:8443, only on this machine, to the ecom Service.
+      - listenAddress: 127.0.0.1
+        hostPort: 8443
+        containerPort: 30443
+        protocol: TCP
+  - role: worker
+  - role: worker

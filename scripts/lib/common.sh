@@ -20,6 +20,96 @@ load_versions() {
 run_tool() {
   local image=$1
   shift
-  docker run --rm --quiet --network none --user "$(id -u):$(id -g)" \
+  docker run --rm --quiet --interactive --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
     -v "$ROOT:/repo:ro" -w /repo "$image" "$@"
+}
+
+# The lab's own kubeconfig; ~/.kube/config is never used.
+LAB_KUBECONFIG=${LAB_KUBECONFIG:-$ROOT/.cache/kubeconfig}
+
+LAB_CLUSTER=ecom-lab
+
+# lab_nodes lists the cluster's node containers.
+lab_nodes() {
+  docker ps --all --filter "label=io.x-k8s.kind.cluster=$LAB_CLUSTER" --format '{{.Names}}' | sort
+}
+
+# run_lab_tool IMAGE ARGS... runs a pinned tool image against the lab cluster.
+# Host network, because the API server listens on 127.0.0.1. The repository is
+# mounted read-only.
+run_lab_tool() {
+  local image=$1 options=(--interactive)
+  shift
+  [[ -f $LAB_KUBECONFIG ]] || fail "no lab cluster: $LAB_KUBECONFIG is missing"
+  [[ ! -t 0 || ! -t 1 ]] || options+=(--tty)
+  docker run --rm --quiet --init "${options[@]}" --network host --user "$(id -u):$(id -g)" \
+    -e HOME=/tmp -e KUBECONFIG=/kubeconfig -v "$LAB_KUBECONFIG:/kubeconfig:ro" \
+    -v "$ROOT:/repo:ro" -w /repo "$image" "$@"
+}
+lab_kubectl() { run_lab_tool "$KUBECTL_IMAGE" "$@"; }
+lab_helm() { run_lab_tool "$HELM_IMAGE" "$@"; }
+lab_rollouts() { run_lab_tool "$ROLLOUTS_PLUGIN_IMAGE" "$@"; }
+
+# require_kind checks the one tool that is installed locally.
+require_kind() {
+  local found
+  command -v kind >/dev/null || fail "kind $KIND_VERSION is required (docs/TECHNICAL_DESIGN.md, Tools)"
+  found=v$(kind version -q)
+  [[ $found == "$KIND_VERSION" ]] || fail "kind $KIND_VERSION is required, found $found"
+}
+
+# fetch_chart NAME downloads the chart pinned as NAME_CHART, checks its checksum
+# and prints its path inside the repository, which is also its path for lab_helm.
+fetch_chart() {
+  local url_key=$1_CHART sum_key=$1_CHART_SHA256 url sum path
+  url=${!url_key:?} sum=${!sum_key:?}
+  path=.cache/charts/${url##*/}
+  if ! sha256sum --check --status <<<"$sum  $ROOT/$path" 2>/dev/null; then
+    mkdir -p "$ROOT/.cache/charts"
+    curl -fsSL --retry 3 --max-time 120 -o "$ROOT/$path.tmp" "$url" || fail "could not download $url"
+    sha256sum --check --status <<<"$sum  $ROOT/$path.tmp" || { rm -f "$ROOT/$path.tmp"; fail "wrong checksum: $url"; }
+    mv "$ROOT/$path.tmp" "$ROOT/$path"
+  fi
+  printf '%s\n' "$path"
+}
+
+# mirror_commit COMMIT makes COMMIT the main branch of the in-cluster mirror
+# (local mode). A bundle through "kubectl exec" means the mirror accepts no pushes.
+mirror_commit() {
+  local ref=refs/lab/mirror status=0
+  git -C "$ROOT" update-ref "$ref" "$1"
+  git -C "$ROOT" bundle create --quiet - "$ref" \
+    | lab_kubectl exec --stdin --namespace argocd git-mirror-0 -- sh -ec "
+        cat > /tmp/bundle
+        git --git-dir=/srv/git/lab.git fetch --quiet --force /tmp/bundle $ref:refs/heads/main
+        rm /tmp/bundle" || status=$?
+  git -C "$ROOT" update-ref -d "$ref"
+  ((status == 0)) || fail 'could not copy the commit to the Git mirror'
+}
+
+# wait_for_app REVISION SECONDS waits until the cluster matches REVISION (any, if
+# empty) and the app is healthy. It stops early when the sync or rollout failed.
+# A revert can match without a sync, when the reverted commit never got through.
+wait_for_app() {
+  local deadline=$((SECONDS + $2)) app state=waiting message
+  lab_kubectl annotate application ecom --namespace argocd argocd.argoproj.io/refresh=hard --overwrite >/dev/null </dev/null
+  while ((SECONDS < deadline)); do
+    app=$(lab_kubectl get application ecom --namespace argocd --output json </dev/null)
+    state=$(jq --raw-output --arg wanted "$1" '
+      .status as $s | ($s.operationState // {}) as $op
+      | if $s.sync.revision == null or ($wanted != "" and $s.sync.revision != $wanted) or $op.phase == "Running" then "waiting"
+        elif $s.sync.status == "Synced" and $s.health.status == "Healthy" then "done"
+        elif $s.sync.status == "Synced" and $s.health.status == "Degraded" then "failed"
+        elif ($op.phase == "Failed" or $op.phase == "Error") and $op.syncResult.revision == $s.sync.revision then "failed"
+        else "waiting" end' <<<"$app")
+    case $state in
+      done) return 0 ;;
+      failed) break ;;
+    esac
+    sleep 2
+  done
+  message=$(jq --raw-output '.status | "sync \(.sync.status), health \(.health.status): " +
+    ([.operationState.message, (.conditions[]?.message)] | map(select(.)) | join("; "))' <<<"$app")
+  lab_kubectl get pods --namespace ecom >&2 </dev/null || true
+  fail "the app was not deployed ($state): $message"
 }

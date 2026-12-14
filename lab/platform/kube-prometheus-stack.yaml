@@ -1,0 +1,66 @@
+# Images are set from versions.env (scripts/lib/platform.sh).
+fullnameOverride: monitoring
+
+# The lab scrapes the app, the Rollouts controller, the kubelets and
+# kube-state-metrics. The bundled cluster alerts and dashboards are off: there is
+# no Alertmanager, and Grafana shows the dashboards in lab/dashboards.
+alertmanager:
+  enabled: false
+nodeExporter:
+  enabled: false
+defaultRules:
+  create: false
+kubeApiServer:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+coreDns:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    # Enough for a scenario and its evidence export.
+    retention: 24h
+    # The traffic generator sends its own measurements.
+    enableRemoteWriteReceiver: true
+    # Pick up monitors from every namespace, not only this chart's.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    scrapeConfigSelectorNilUsesHelmValues: false
+
+grafana:
+  fullnameOverride: grafana
+  defaultDashboardsEnabled: false
+  # lab-up generates this Secret.
+  admin:
+    existingSecret: grafana-admin
+    userKey: username
+    passwordKey: password
+  testFramework:
+    enabled: false
+  sidecar:
+    datasources:
+      alertmanager:
+        enabled: false
+  grafana.ini:
+    # No calls to grafana.com, and no plugins downloaded at startup.
+    analytics:
+      reporting_enabled: false
+      check_for_updates: false
+      check_for_plugin_updates: false
+    plugins:
+      preinstall_disabled: true
+      plugin_admin_enabled: false
+    news:
+      news_feed_enabled: false
+
+kube-state-metrics:
+  fullnameOverride: kube-state-metrics

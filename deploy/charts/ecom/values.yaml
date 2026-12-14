@@ -1,0 +1,33 @@
+# Defaults. What runs is in deploy/envs/production/values.yaml.
+# values.schema.json requires an image pinned by digest.
+image:
+  repository: ""
+  version: ""
+  digest: ""
+  variant: ""
+
+config:
+  # The only browser origin the API accepts; kind publishes it on 127.0.0.1.
+  frontendOrigin: https://localhost:8443
+  # The CA that the API trusts for PostgreSQL and SMTP. The failing-health
+  # scenario points it elsewhere.
+  databaseCAConfigMap: lab-ca-bundle
+  poolMaxConns: 10
+  mailFrom: shop@ecom.test
+
+# Separate from config, so a bad API setting reaches the canary instead of
+# failing the migration first.
+migration:
+  caConfigMap: lab-ca-bundle
+
+replicas: 5
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+# kind's default. Callers outside it are the host and the nodes.
+podCIDR: 10.244.0.0/16

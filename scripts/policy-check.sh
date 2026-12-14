@@ -2,9 +2,12 @@
 # Repository policy (SEC-002, SEC-003, NFR-002):
 #   - every workflow sets top-level permissions and pins actions to a commit SHA
 #   - every image reference is pinned by digest, and nothing uses :latest
-# Later milestones add the rendered-manifest checks (pod security, metrics port).
+#   - the rendered charts follow scripts/lib/policy.jq (images, pod security,
+#     the metrics port)
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
+source "$ROOT/scripts/lib/render.sh"
+load_versions
 cd "$ROOT"
 
 errors=0
@@ -26,6 +29,12 @@ while IFS='=' read -r key value; do
   [[ $value =~ @sha256:[0-9a-f]{64}$ ]] || bad "versions.env: $key is not pinned by digest"
 done < <(grep -E '^[A-Z0-9_]+=' versions.env)
 
+# versions.env: every chart is a versioned archive with a checksum.
+while IFS='=' read -r key value; do
+  [[ $value =~ ^https://.+-v?[0-9]+\.[0-9]+\.[0-9]+\.tgz$ ]] || bad "versions.env: $key is not a versioned chart archive"
+  grep -qE "^${key}_SHA256=[0-9a-f]{64}$" versions.env || bad "versions.env: $key has no checksum"
+done < <(grep -E '^[A-Z0-9_]+_CHART=' versions.env || true)
+
 # YAML outside workflows: every image: line is pinned by digest.
 while IFS= read -r hit; do
   bad "image not pinned by digest: $hit"
@@ -39,6 +48,17 @@ while IFS= read -r hit; do
   bad "uses :latest: $hit"
 done < <(git ls-files --cached --others --exclude-standard -- '*.yaml' '*.yml' '*.env' '*.sh' Makefile \
   | xargs -r grep -nE '[a-z0-9]:latest([^a-z0-9-]|$)' | grep -v 'scripts/policy-check.sh' || true)
+
+# The rendered charts, with the settings the lab uses.
+render_all
+for file in "$RENDERED"/*.json; do
+  name=$(basename "$file" .json) own=false
+  [[ " ${PLATFORM_RELEASES[*]} " == *" $name "* ]] || own=true
+  violations=$(jq --raw-output --arg name "$name" --argjson own "$own" --from-file scripts/lib/policy.jq "$file")
+  while IFS= read -r hit; do
+    [[ -z $hit ]] || bad "$hit"
+  done <<<"$violations"
+done
 
 ((errors == 0)) || fail "$errors policy violation(s)"
 info 'policy passed'

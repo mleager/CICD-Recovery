@@ -1,0 +1,76 @@
+{
+  "products": [
+    {
+      "sku": "LAMP-STUDIO-PRO",
+      "name": "Studio Pro Task Lamp",
+      "description": "The Studio Pro is the lamp we built for people who spend their evenings at a desk and are tired of fighting their lighting. A 60 cm double arm reaches across a full-size drafting table and stays exactly where you leave it, because every joint uses a balanced spring instead of a friction knob that loosens after a few months. The head turns through 270 degrees, so one lamp can light a keyboard, a sketchbook or the wall behind your monitor. The light itself is where most of the work went. Four brightness levels run from a soft glow for late calls to a strong, even beam for close work, and three color temperatures take you from warm evening light to neutral daylight. The diffuser hides the individual LEDs, so there are no hard double shadows around your hands. There is no visible flicker, even at the lowest setting. The base is solid cast aluminum with a felt underside. It weighs enough to keep the arm steady at full reach, yet takes up less room than a paperback. If you would rather have the space back, the included clamp fits desks up to 55 mm thick and needs no tools. In the box: the lamp, the weighted base, the desk clamp, a 2 m braided cable and a short printed guide. The LED module is rated for 40,000 hours and can be replaced with a single screwdriver, so the lamp does not become waste when the light finally fades.",
+      "image": "lamp.svg",
+      "unit_price_cents": 12900,
+      "quantity_on_hand": 40,
+      "is_active": true
+    },
+    {
+      "sku": "LAMP-CAMP-LANTERN",
+      "name": "Campfire Rechargeable Lantern",
+      "description": "Set the Campfire on a picnic table and it does what a good fire does: it makes people sit down and stay a while. The frosted chimney spreads a warm, even light in every direction, bright enough to play cards by and gentle enough that nobody has to squint when they look up. One dial does everything. Turn it to switch on, keep turning to go from a nightlight to full brightness, and press it to change between warm white and a red mode that keeps your eyes adjusted to the dark. There is no app, no pairing and no blinking status light to tape over. A full charge lasts 9 hours at full brightness and more than 80 hours at the lowest setting, so a long weekend needs no cable at all. When it does need power it charges over USB-C in about three hours, and it can give some of that charge back to your phone in an emergency. The housing is sealed against rain from any direction, and the rubber foot survives a drop from table height onto gravel. A folding steel handle hangs it from a branch, a tent loop or a nail in the shed. We have used the same lantern on the porch, under the car and through two winter power cuts. It comes with a cotton carry bag, a 1 m charging cable and spare sealing rings for the charging port.",
+      "image": "lamp.svg",
+      "unit_price_cents": 5900,
+      "quantity_on_hand": 60,
+      "is_active": true
+    },
+    {
+      "sku": "BACKPACK-TRAVERSE-40",
+      "name": "Traverse 40 Travel Backpack",
+      "description": "The Traverse 40 replaces the suitcase you drag over cobblestones and the daypack you wish you had brought. At 40 liters it holds a week of clothes, and its shape stays within the cabin limits of most airlines, so you can walk straight past the baggage belt. It opens flat like a suitcase. One side is a deep compartment with compression straps, and the other has two zipped mesh pockets, so shoes and laundry stay away from clean shirts. A separate sleeve against your back takes a 16-inch laptop and slides out at security without unpacking anything else. Carrying it is the part most travel bags get wrong. The Traverse has a real harness: curved shoulder straps, a ventilated back panel in two lengths and a padded hip belt that takes the weight off your shoulders on a long walk from the station. When you have to check it in or lift it into a rack, the whole harness tucks behind a panel and leaves three grab handles. The outer fabric is a recycled 420-denier nylon with a water-resistant coating, and the zips are lockable and sized to be used with gloves. A rain cover lives in its own pocket at the base. Every Traverse is covered by free repairs for ten years. Send it back with a broken buckle or a torn strap and we will fix it rather than replace it.",
+      "image": "backpack.svg",
+      "unit_price_cents": 18900,
+      "quantity_on_hand": 35,
+      "is_active": true
+    },
+    {
+      "sku": "BACKPACK-COMMUTER-ROLL",
+      "name": "Commuter Roll-Top Backpack",
+      "description": "Some mornings you carry a laptop. Some evenings you carry a laptop, gym shoes and dinner. The Commuter Roll-Top is built for both, because the top rolls down to 18 liters or opens up to 26 without a single zip to force closed. The main compartment is waterproof, not just resistant: the seams are welded and the roll closure folds three times over itself, so a ride home through heavy rain leaves your notebook dry. A padded laptop sleeve hangs clear of the bottom of the bag, which means setting it down hard on a station floor does not end in a repair bill. On the outside there is a quick pocket for keys and a travel card, a stretch pocket for a bottle or a lock, and a hidden pocket against your back for a passport or wallet. Reflective strips run along both sides and across the front, and a loop on the lower edge holds a rear light at the right angle for drivers behind you. The straps are wide, the chest strap slides to fit, and the back panel has channels that let air move on warm days. The fabric wipes clean with a damp cloth. We tested it for a year with bicycle couriers, changed eleven things they complained about, and kept the two they said never to touch: the magnetic buckle and the pocket that fits a folded jacket.",
+      "image": "backpack.svg",
+      "unit_price_cents": 10900,
+      "quantity_on_hand": 45,
+      "is_active": true
+    },
+    {
+      "sku": "MUG-KILN-SET",
+      "name": "Kiln Stoneware Mugs, Set of Four",
+      "description": "No two mugs in this set are quite the same, and that is the point. Each one is thrown from a speckled stoneware clay, dipped by hand and fired in small batches, so the glaze breaks a little differently around every rim and handle. They hold 350 ml, which is a proper cup of coffee with room for milk. The walls are thick enough to keep it warm through a slow breakfast, while the rim is thinned and rounded so it feels light when you drink. The handle fits three fingers comfortably, including in winter gloves on the back step. The set comes in four colors chosen to look good together on an open shelf: oat, moss, slate and rust. Because the pigments are in the glaze and not printed on top, they will not fade or wear away. Pretty mugs are often the ones you are afraid to use. These are safe in the dishwasher, the microwave and the oven up to 180 degrees, and the base is polished smooth so it will not scratch a wooden table. They stack in pairs if cupboard space is short. The set arrives in a molded paper box with no plastic at all, which also makes it an easy gift to wrap. If one arrives chipped, send us a photo and we will post a replacement in the same color the next working day.",
+      "image": "mug.svg",
+      "unit_price_cents": 7200,
+      "quantity_on_hand": 30,
+      "is_active": true
+    },
+    {
+      "sku": "MUG-TRAVEL-STEEL",
+      "name": "All-Day Insulated Travel Mug",
+      "description": "You pour a coffee at seven, get pulled into a meeting, and remember it at eleven. With the All-Day mug it is still hot. A double-walled steel body with a vacuum between the layers keeps drinks hot for six hours and cold for eighteen, and the outside never gets too hot to hold or leaves a wet ring on your desk. The lid is the reason people buy a second one. It locks with a quarter turn and does not leak, even upside down in a bag next to a laptop. Press the center and it opens all the way around, so you can drink from any side without looking. It comes apart into three pieces with no hidden corners, which makes it one of the few travel lids that really does get clean. The inside has a thin ceramic coating, so coffee tastes like coffee rather than metal, and yesterday's peppermint tea does not follow you into today. At 400 ml it fits under most home espresso machines and in every car cup holder we could find, including two from the last century. The powder-coated outside gives a firm grip with wet hands and hides small scratches. Body and lid are both safe in the dishwasher, and spare lids and seals are sold separately, so a lost part does not mean buying a whole new mug.",
+      "image": "mug.svg",
+      "unit_price_cents": 3900,
+      "quantity_on_hand": 80,
+      "is_active": true
+    },
+    {
+      "sku": "BOTTLE-SUMMIT-1L",
+      "name": "Summit 1 Liter Steel Bottle",
+      "description": "The Summit is a one-liter bottle for days when the next tap is a long way off. It is made from a single sheet of stainless steel with no inner liner, so there is nothing to crack, peel or taste of plastic after a hot afternoon in the car. We kept this one single-walled on purpose. It weighs less than half as much as an insulated bottle of the same size, and in an emergency you can melt snow in it directly over a stove. The wide mouth takes ice cubes and a normal bottle brush, and it fits the common screw-on water filters used by hikers. The cap has a steel loop that is strong enough to hang a full bottle from a pack, and its thread closes in one and a half turns, so you are not standing in the wind with cold fingers. A second drinking cap with a covered spout is in the box for the bike and the gym. Markings on the inside show every 250 ml for cooking and mixing. The outside is brushed rather than painted, which means dents and scratches look like trips taken rather than damage. Both caps and the bottle go in the dishwasher. The steel is fully recyclable, and every part that can wear out, including the seals, can be ordered on its own for as long as we make the bottle.",
+      "image": "bottle.svg",
+      "unit_price_cents": 4500,
+      "quantity_on_hand": 70,
+      "is_active": true
+    },
+    {
+      "sku": "BOTTLE-GLASS-CARAFE",
+      "name": "Everyday Glass Carafe and Bottle",
+      "description": "Half carafe, half bottle, and designed to go from the fridge door to the dinner table without looking out of place in either. The Everyday holds 900 ml of water, juice or cold brew, and its narrow waist gives small hands something secure to hold. It is made from borosilicate glass, the same material used for laboratory flasks. It is thinner and lighter than ordinary glass, and it handles sudden changes in temperature, so you can make hot tea in it, let it cool and put it straight in the fridge. The stopper is turned from beech and sealed with a silicone ring. It closes tightly enough to lay the bottle on its side on a crowded shelf, and it lifts out with one hand. A stainless filter sits in the neck to catch tea leaves, mint or slices of lemon. It lifts out when you do not need it, and there is nothing in the neck that water can hide behind. A knitted sleeve protects the glass on the way to the office and keeps condensation off papers. It comes off for washing at 30 degrees, and the glass itself is safe in the dishwasher. Replacement stoppers, rings and filters are always in stock, because a good piece of glass should outlast its smallest part by many years.",
+      "image": "bottle.svg",
+      "unit_price_cents": 3400,
+      "quantity_on_hand": 55,
+      "is_active": true
+    }
+  ]
+}
