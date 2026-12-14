@@ -68,7 +68,7 @@
 
 ## Nonfunctional requirements
 
-The numbers are **targets**, set before any experiment. RESULTS.md (to be written) will record what was actually measured.
+The numbers are **targets**, set before any experiment. [RESULTS.md](RESULTS.md) records what was actually measured.
 
 | ID | Requirement | Priority |
 |---|---|---|

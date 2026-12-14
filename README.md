@@ -1,6 +1,6 @@
 # Commerce Reliability Lab: Project 2, CI/CD recovery
 
-> **Status: design accepted, implementation in progress.** `make lab-up` brings up the store on release 1.0.0 through Argo CD, with a catalog and steady test traffic. Canary analysis is next. No scenario results exist yet. See [docs/](docs/README.md).
+> **Status: design accepted, implementation in progress.** `make lab-up` brings up the store on release 1.0.0 through Argo CD, with a catalog and steady test traffic. Canary analysis is next. No scenario has run yet; [RESULTS.md](docs/RESULTS.md) has the lab's measurements. See [docs/](docs/README.md).
 
 A release passes every test, then fails real requests. This project builds the delivery pipeline that catches that on its own: it ships approved image digests through GitOps, exposes each release to a small share of traffic first, compares the new pods with the old ones using the application's own metrics, and aborts automatically when the new version is worse. It also shows when rolling back is *not* enough, because the database has already moved on.
 
@@ -37,6 +37,7 @@ make ui                                # open Argo CD, Grafana, Prometheus and M
 export KUBECONFIG="$PWD/.cache/kubeconfig"
 kubectl get nodes
 make lab-down                          # removes the whole lab
+make test                              # this repository's checks; needs no lab
 ```
 
 `make lab-limits` raises two Linux file-watcher limits, because the three nodes share the machine's limits and can run out ("too many open files"). It writes no file, so a reboot restores the defaults. `make lab-up` warns when the limits are low.
@@ -46,10 +47,7 @@ The store is at https://localhost:8443. Its certificate comes from the lab's own
 ## Planned commands
 
 ```bash
-make lab-up                            # kind cluster, platform, baseline release 1.0.0
-make test                              # this repository's checks
 make scenario-run SCENARIO=faulty-release
-make lab-down                          # removes everything
 ```
 
 ## Stack

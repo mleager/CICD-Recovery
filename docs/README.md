@@ -35,6 +35,6 @@
 
 ## Still to write
 
-DEPLOYMENT.md, RUNBOOK.md, RESULTS.md and PROJECT_STATUS.md are written as the implementation lands (milestone 11).
+[RESULTS.md](RESULTS.md) grows with each milestone. DEPLOYMENT.md, RUNBOOK.md and PROJECT_STATUS.md are written in milestone 11.
 
 The portfolio-wide strategy (master context, revision 1.2) is kept outside version control (`docs/PORTFOLIO_MASTER_CONTEXT.md` is gitignored); this project's documents refine it and cite its sections.

@@ -50,6 +50,6 @@ No rule lets a pod in `ecom` reach the internet, apart from the start-up gap bel
 
 - **Self-approval.** One person can promote anything that passes verification.
 - **`breaks-below` is a declaration.** A wrong or missing one defeats the compatibility check. That gap is the subject of the unsafe-migration scenario.
-- **The schema owner's database password is also in the `lab` namespace,** so that the seed Job can make its user an administrator. Only pods labelled as the seed Job can reach PostgreSQL from there.
+- **The schema owner's database password is also in the `lab` namespace,** so that the seed Job can make its user an administrator. Only pods labelled as the seed Job can reach PostgreSQL from there. Pods in `lab` can reach the internet, unlike those in `ecom`.
 - **The lab CA's key lives in a cluster Secret.** Acceptable for a disposable cluster, not for production.
 - **The local Git mirror in `local` mode** has no authentication. It is read-only over the network, and only Argo CD's repo server can reach it. Adding a commit needs `kubectl exec`, so cluster administrator access.
