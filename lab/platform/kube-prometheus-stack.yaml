@@ -27,6 +27,8 @@ prometheus:
   prometheusSpec:
     # Enough for a scenario and its evidence export.
     retention: 24h
+    # The traffic generator sends its own measurements.
+    enableRemoteWriteReceiver: true
     # Pick up monitors from every namespace, not only this chart's.
     serviceMonitorSelectorNilUsesHelmValues: false
     podMonitorSelectorNilUsesHelmValues: false

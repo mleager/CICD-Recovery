@@ -1,0 +1,16 @@
+# lab-up sets the images from versions.env.
+images:
+  k6: ""
+  postgres: ""
+
+baseURL: https://ecom.ecom.svc:8443
+# The Origin the app accepts (frontendOrigin in deploy/envs/production).
+origin: https://localhost:8443
+caConfigMap: lab-ca-bundle
+
+traffic:
+  # Each pod sends 5 requests per second, so 4 pods send 20. The app limits guest
+  # writes per client address, and every pod has its own: adding pods is safe,
+  # raising the rate of one pod is not.
+  replicas: 4
+  remoteWriteURL: http://monitoring-prometheus.monitoring.svc:9090/api/v1/write

@@ -80,6 +80,13 @@ platform_release() {
       release_namespace=argocd release_chart=deploy/charts/git-mirror values=()
       mapfile -t images < <(image_values ARGOCD 'images.argocd={reference}')
       ;;
+    lab-traffic)
+      release_namespace=lab release_chart=deploy/charts/lab-traffic values=()
+      mapfile -t images < <(
+        image_values K6 'images.k6={reference}'
+        image_values POSTGRES 'images.postgres={reference}'
+      )
+      ;;
     *) fail "unknown platform release: $1" ;;
   esac
   release_values=(--namespace "$release_namespace" "${values[@]}" "${images[@]}")

@@ -63,16 +63,17 @@ Rules:
 
 ## Lab traffic
 
-Canary analysis is only as good as the traffic it sees. The `lab` namespace runs a k6 generator at a constant arrival rate.
+Canary analysis is only as good as the traffic it sees. The `lab` namespace runs k6 at a constant arrival rate, spread over 4 pods.
 
 | Share | Requests | Why |
 |---|---|---|
 | 45% | `GET /api/v1/products` (search and paging) | The hot browse path |
-| 50% | `GET /api/v1/products/{id}`, ids chosen evenly from the lab catalog | Product detail; the errors variant fails here |
-| 5% | A guest adds an item to the cart, using a pool of 20 long-lived guest sessions | A write path that uses the database and the rate limiters |
+| 50% | `GET /api/v1/products/{id}`, ids chosen evenly from the 42 visible products | Product detail; the errors variant fails here |
+| 5% | A guest adds an item to the cart. Each k6 pod keeps one guest session | A write path that uses the database and the rate limiters |
 
 - **Rate:** 20 requests per second in total, so about 4 per second reach a single canary pod: around 480 requests per 2-minute window, well above the 100-request floor.
-- **Rate limits:** the generator stays under Ecom-Base's per-client limits. Guest writes, for example, allow 30 per minute per key; 1 write per second spread over 20 sessions is about 3 per minute each. It creates guest sessions only at startup and reuses them. Milestone 3 confirms how each limiter is keyed, because all generator traffic comes from one pod IP. A 429 counts as a 4xx, so it never affects the 5xx ratios, but the dashboard shows it.
+- **Rate limits:** Ecom-Base limits guests per client address: 5 new sessions an hour and 30 writes a minute. In the cluster the address is the k6 pod's, so one pod could not send 1 write a second. Each of the 4 pods creates one session and writes 15 times a minute. Product reads have no limit. A 429 counts as a 4xx, so it never affects the 5xx ratios, but the dashboard shows it.
+- **Connections:** every request opens a new one. Kubernetes balances connections, not requests, so with connections kept open a new canary pod would get almost no traffic.
 
 ### Lab catalog
 
@@ -81,7 +82,7 @@ A seed Job builds the catalog through the public API, as an operator would. It r
 - the 36 products of Ecom-Base's `fixtures/catalog.v1.json`, whose descriptions are 49–73 characters
 - **8 extra products with long descriptions (1,000–2,000 characters)**, which is realistic marketing copy
 
-Those 8 products are 8 out of 44, so about 18% of product-detail requests, or about 9% of all requests.
+Two of the 36 are retired, so shoppers see 42 products. The 8 long ones get about 19% of product-detail requests, or about 9.5% of all requests.
 
 ## Fault-variant catalogue
 
@@ -89,7 +90,7 @@ Each variant is built from a `variant/<name>` branch in Ecom-Base, taken from `m
 
 | Variant | Application change against 1.0.0 | Production symptom | Expected analysis result |
 |---|---|---|---|
-| `cicd-errors` | Product detail gains a server-generated `summary` field. The new truncation helper returns an error for descriptions longer than 512 bytes, which becomes a 500 | About 18% of product-detail requests fail. Fixtures (at most 73 characters) and existing tests never reach the branch | `canary-error-ratio` of about 0.09, so a fail within about 1–2 minutes |
+| `cicd-errors` | Product detail gains a server-generated `summary` field. The new truncation helper returns an error for descriptions longer than 512 bytes, which becomes a 500 | About 19% of product-detail requests fail. Fixtures (at most 73 characters) and existing tests never reach the branch | `canary-error-ratio` of about 0.095, so a fail within about 1–2 minutes |
 | `cicd-migration` | Migration 17 renames `products.image_url` to `products.image_location`, and the code uses the new name. `MinSchemaVersion` becomes 17 | After the PreSync migration, **stable 1.0.0 pods** fail every catalog read (SQLSTATE `42703`). The canary works | Canary metrics pass; **`service-error-ratio` fails**, and the abort sends traffic back to the broken stable pods ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#unsafe-migration)) |
 | `cicd-expand` | Migration 17 adds `image_location`, backfills it, and adds a trigger that keeps both columns in step whichever one is written. The code reads and writes `image_location`. `MinSchemaVersion` stays 16 | None. 1.0.0 still reads and writes `image_url` | Passes |
 | `cicd-contract` | Built on `cicd-expand`: migration 18 drops the trigger and `image_url`. `MinSchemaVersion` becomes 18 | None, provided expand is fully deployed first | Passes |

@@ -9,6 +9,7 @@
 deploy/
   charts/ecom/          the application chart (Argo CD manages it)
   charts/lab-data/      PostgreSQL, Mailpit, db-bootstrap, certificates (lab-up installs it)
+  charts/lab-traffic/   the catalog seed and the k6 traffic (lab-up installs it)
   charts/git-mirror/    read-only copy of this repository in the cluster (local mode)
   envs/production/
     values.yaml         the desired state; promotions change only image.*
@@ -18,7 +19,6 @@ deploy/
 lab/
   kind.yaml             cluster definition
   platform/             Helm values for cert-manager, Argo CD, Argo Rollouts, kube-prometheus-stack
-  traffic/              k6 scripts: seed.js, traffic.js
   dashboards/           Grafana dashboard JSON
 scripts/                lab-up.sh, lab-down.sh, lab-reset-db.sh, scenario.sh, compat-check.sh,
                         evidence.sh, policy-check.sh, lib/
@@ -95,7 +95,7 @@ Measured on 2026-12-13, with an empty cluster plus this platform: about 3 GiB of
 | Argo Rollouts | Helm | One controller plus CRDs, with no access to traffic routers. Prometheus scrapes it. The plugin runs [from its image](#tools) |
 | kube-prometheus-stack | Helm | Prometheus and Grafana; Alertmanager, node-exporter and the bundled alerts and dashboards are off. Retention is 24 h, which is enough for a scenario and its export. Grafana loads `lab/dashboards/` |
 | lab-data chart | Helm | PostgreSQL 16 StatefulSet with TLS and a persistent volume, `db-bootstrap` Job, Mailpit, Secrets |
-| Traffic | Plain manifests | `seed` Job, then a `traffic` Deployment running k6 (FR-028) |
+| Traffic | Helm, the `lab-traffic` chart | `seed` Job, then a `traffic` Deployment running k6 (FR-028) |
 
 The `ecom` and `lab` namespaces enforce the Kubernetes `restricted` pod security standard, so the API server refuses a pod that breaks SEC-006's non-root, capability or seccomp rules. The standard doesn't cover a read-only root filesystem, which the chart sets.
 
@@ -187,20 +187,23 @@ A failed sync is not retried for the same commit: fix it with a new commit or a 
 | `ecom-tls`, `postgres-tls`, `mailpit-tls` | cert, key | cert-manager | Each component |
 | `argocd-notifications-secret` | `github-token` | `lab-up`, only if `GITHUB_STATUS_TOKEN` is set | Argo CD notifications |
 | `grafana-admin` (`monitoring`) | username, password | `lab-up` | Grafana |
-| `seed-admin` | email, password | `lab-up` | The seed Job |
+| `seed-admin` (`lab`) | email, password | `lab-up` | The seed Job |
+| `seed-db` (`lab`) | `migrator-password`, a copy from `ecom-db` | `lab-up` | The seed Job's `psql` step |
 
 Values are generated once per cluster and never written to disk outside it. `lab-up` never prints them. The evidence exporter excludes `Secret` objects and redacts environment values from pod specs (SEC-005).
 
 ## Seed and traffic
 
-- **`seed` Job** (k6 image, `seed.js`):
-  1. Register an operator user through the API.
-  2. Promote it with the documented operator SQL, run as `ecom_migrator` by a `psql` step (the pinned PostgreSQL image) in the same Job.
-  3. Create the 44 products and their stock.
-  4. Write the product IDs to a ConfigMap for the traffic generator.
+The [`lab-traffic` chart](../deploy/charts/lab-traffic/) holds both. `lab-up` installs it once the app is healthy.
 
-  It is idempotent: products are found by SKU.
-- **`traffic` Deployment** (k6, `traffic.js`): a `constant-arrival-rate` scenario at 20 requests per second, with the mix from [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md#lab-traffic). It sends `Origin: https://localhost:8443` and the CSRF header, trusts the lab CA, and runs until deleted. Its own metrics go to Prometheus through k6's remote-write output, so the dashboard shows the client's view next to the server's.
+- **`seed` Job** ([`seed.js`](../deploy/charts/lab-traffic/files/seed.js)), a Helm hook that finishes before the traffic starts:
+  1. Register an operator user through the API.
+  2. Promote it with the documented operator SQL, run as `ecom_migrator` by a `psql` step.
+  3. Create the 44 products and their stock, and retire the 2 that Ecom-Base marks inactive.
+
+  It is idempotent: products are found by SKU, and it repairs missing products, stock or retirements. `catalog.v1.json` is an unchanged copy of Ecom-Base's fixture catalog; `catalog.long.json` has the 8 products with long descriptions.
+- **`traffic` Deployment** ([`traffic.js`](../deploy/charts/lab-traffic/files/traffic.js)): 4 pods at 5 requests per second each, with the mix from [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md#lab-traffic). A pod reads the product IDs from the API when it starts. If a product or its guest session disappears, because the database was replaced, it restarts and reads them again. Every `lab-up` replaces the pods.
+- **Client-side metrics** go to Prometheus as `k6_*` through k6's remote-write output, so the dashboard shows the client's view next to the server's. k6 plans to remove that output in version 3, so an upgrade to it means moving to its OpenTelemetry output.
 
 ## Evidence export
 

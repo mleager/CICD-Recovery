@@ -1,6 +1,6 @@
 # Commerce Reliability Lab: Project 2, CI/CD recovery
 
-> **Status: design accepted, implementation in progress.** `make lab-up` brings up the store on release 1.0.0 through Argo CD; its catalog and traffic are next. No scenario results exist yet. See [docs/](docs/README.md).
+> **Status: design accepted, implementation in progress.** `make lab-up` brings up the store on release 1.0.0 through Argo CD, with a catalog and steady test traffic. Canary analysis is next. No scenario results exist yet. See [docs/](docs/README.md).
 
 A release passes every test, then fails real requests. This project builds the delivery pipeline that catches that on its own: it ships approved image digests through GitOps, exposes each release to a small share of traffic first, compares the new pods with the old ones using the application's own metrics, and aborts automatically when the new version is worse. It also shows when rolling back is *not* enough, because the database has already moved on.
 
@@ -32,7 +32,7 @@ You need Linux with Docker, kind (the version in [versions.env](versions.env)), 
 
 ```bash
 make lab-limits                        # once after each reboot; asks for sudo
-make lab-up                            # create everything and deploy the store; safe to run again
+make lab-up                            # create everything, deploy the store and start test traffic; safe to run again
 make ui                                # open Argo CD, Grafana, Prometheus and Mailpit
 export KUBECONFIG="$PWD/.cache/kubeconfig"
 kubectl get nodes

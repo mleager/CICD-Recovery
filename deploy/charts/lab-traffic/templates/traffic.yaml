@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: traffic
+  labels:
+    app.kubernetes.io/name: traffic
+data:
+  traffic.js: |
+    {{- .Files.Get "files/traffic.js" | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traffic
+  labels:
+    app.kubernetes.io/name: traffic
+spec:
+  replicas: {{ .Values.traffic.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traffic
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: traffic
+      annotations:
+        # New pods on every lab-up: they read the product IDs only once.
+        release-revision: {{ .Release.Revision | quote }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 10
+      securityContext:
+        {{- include "lab-traffic.podSecurity" . | nindent 8 }}
+      containers:
+        - name: k6
+          image: {{ required "images.k6 is required" .Values.images.k6 }}
+          # No summary or thresholds: they keep every measurement in memory.
+          args:
+            - run
+            - --quiet
+            - --summary-mode=disabled
+            - --no-thresholds
+            - --address=localhost:6565
+            - --out=experimental-prometheus-rw
+            # Without it, all pods would write the same series.
+            - --tag=pod=$(POD_NAME)
+            - /scripts/traffic.js
+          env:
+            {{- include "lab-traffic.k6Env" . | nindent 12 }}
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: K6_PROMETHEUS_RW_SERVER_URL
+              value: {{ .Values.traffic.remoteWriteURL }}
+            - name: K6_PROMETHEUS_RW_TREND_STATS
+              value: p(50),p(95),p(99)
+          # Ready once setup is over and requests are being sent.
+          readinessProbe:
+            exec:
+              command: [sh, -c, "wget -qO- http://127.0.0.1:6565/v1/status | grep -q '\"running\":true'"]
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            {{- include "lab-traffic.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: ca
+              mountPath: /etc/ecom/ca
+              readOnly: true
+      volumes:
+        - name: scripts
+          configMap:
+            name: traffic
+        - name: ca
+          configMap:
+            name: {{ .Values.caConfigMap }}

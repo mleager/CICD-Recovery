@@ -69,6 +69,12 @@ create_secrets() {
     "migrator-password": $random[1], "migrator-url": database_url("ecom_migrator"; $random[1])}'
   create_secret ecom ecom-app '{
     "jwt-secret-base64": ($random[0] | @base64), "smtp-username": "ecom", "smtp-password": $random[1]}'
+  create_secret lab seed-admin '{email: "operator@example.test", password: $random[0]}'
+  # The seed Job makes its user an administrator as ecom_migrator.
+  lab_kubectl get secret ecom-db --namespace ecom --output json </dev/null \
+    | jq '{apiVersion: "v1", kind: "Secret", metadata: {namespace: "lab", name: "seed-db"},
+        data: {"migrator-password": .data["migrator-password"]}}' \
+    | lab_kubectl apply -f - >/dev/null
 }
 
 install_release() {
@@ -87,6 +93,11 @@ show_unready() {
   lab_kubectl get pods --namespace "$1" --output wide >&2 </dev/null || true
   lab_kubectl get certificates --namespace "$1" >&2 </dev/null 2>&1 || true
   lab_kubectl get events --namespace "$1" --field-selector type=Warning --sort-by .lastTimestamp </dev/null 2>/dev/null | tail -n 15 >&2 || true
+  lab_kubectl get jobs --namespace "$1" --output json </dev/null | jq --raw-output '.items[] | select(.status.failed) | .metadata.name' \
+    | while IFS= read -r job; do
+      info "the last log lines of the failed job $job:"
+      lab_kubectl logs "job/$job" --namespace "$1" --all-containers --ignore-errors --tail=3 >&2 </dev/null || true
+    done
 }
 
 install_ca() {
@@ -142,5 +153,6 @@ create_cluster
 install_platform
 install_release lab-data
 deploy_app
+install_release lab-traffic
 info "the lab is up ($SECONDS s): https://localhost:8443. To use kubectl in this terminal:"
 printf 'export KUBECONFIG=%q\n' "$LAB_KUBECONFIG"

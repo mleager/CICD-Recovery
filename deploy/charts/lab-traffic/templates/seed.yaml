@@ -1,0 +1,134 @@
+# Runs before the traffic Deployment is installed or changed, on every lab-up.
+# Promoting the operator follows Ecom-Base's docs/backend/OPERATIONS.md.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: seed
+  labels:
+    app.kubernetes.io/name: seed
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-1"
+    helm.sh/hook-delete-policy: before-hook-creation
+data:
+  {{- range $file := list "seed.js" "catalog.v1.json" "catalog.long.json" }}
+  {{ $file }}: |
+    {{- $.Files.Get (printf "files/%s" $file) | nindent 4 }}
+  {{- end }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed
+  labels:
+    app.kubernetes.io/name: seed
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: seed
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "lab-traffic.podSecurity" . | nindent 8 }}
+      {{- define "lab-traffic.seedStep" }}
+      - name: {{ .step }}
+        image: {{ required "images.k6 is required" .root.Values.images.k6 }}
+        args: [run, --quiet, --summary-mode=disabled, /scripts/seed.js]
+        env:
+          - name: STEP
+            value: {{ .step }}
+          - name: ADMIN_EMAIL
+            valueFrom:
+              secretKeyRef:
+                name: seed-admin
+                key: email
+          - name: ADMIN_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: seed-admin
+                key: password
+          {{- include "lab-traffic.k6Env" .root | nindent 10 }}
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+        securityContext:
+          {{- include "lab-traffic.containerSecurity" .root | nindent 10 }}
+        volumeMounts:
+          - name: scripts
+            mountPath: /scripts
+            readOnly: true
+          - name: ca
+            mountPath: /etc/ecom/ca
+            readOnly: true
+      {{- end }}
+      initContainers:
+      {{- include "lab-traffic.seedStep" (dict "root" . "step" "register") | trimPrefix "\n" | nindent 0 }}
+      - name: promote
+        image: {{ required "images.postgres is required" .Values.images.postgres }}
+        command:
+          - sh
+          - -ec
+          - |
+            psql --no-psqlrc --quiet --tuples-only --set ON_ERROR_STOP=1 --set "email=$ADMIN_EMAIL" <<'SQL'
+            BEGIN;
+            UPDATE users SET role = 'admin', updated_at = now()
+            WHERE email = :'email' AND role = 'customer' AND is_active;
+            -- Fails, and so rolls back, unless exactly one administrator matches.
+            SELECT 'operator is an administrator' WHERE 1 / (
+              SELECT (count(*) = 1)::int FROM users WHERE email = :'email' AND role = 'admin' AND is_active) = 1;
+            COMMIT;
+            SQL
+        env:
+          - name: ADMIN_EMAIL
+            valueFrom:
+              secretKeyRef:
+                name: seed-admin
+                key: email
+          - name: PGHOST
+            value: postgres.ecom.svc
+          - name: PGDATABASE
+            value: ecom
+          - name: PGUSER
+            value: ecom_migrator
+          - name: PGPASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: seed-db
+                key: migrator-password
+          - name: PGSSLMODE
+            value: verify-full
+          - name: PGSSLROOTCERT
+            value: /etc/ecom/ca/ca.crt
+          - name: PGCONNECT_TIMEOUT
+            value: "10"
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            memory: 64Mi
+        securityContext:
+          {{- include "lab-traffic.containerSecurity" . | nindent 10 }}
+        volumeMounts:
+          - name: ca
+            mountPath: /etc/ecom/ca
+            readOnly: true
+      containers:
+      {{- include "lab-traffic.seedStep" (dict "root" . "step" "products") | trimPrefix "\n" | nindent 0 }}
+      volumes:
+        - name: scripts
+          configMap:
+            name: seed
+        - name: ca
+          configMap:
+            name: {{ .Values.caConfigMap }}
