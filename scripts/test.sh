@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The repository's checks. The ci workflow runs the same targets, so a local
-# pass means a CI pass. Usage: scripts/test.sh [lint|render|policy|all]
+# pass means a CI pass. Usage: scripts/test.sh [lint|render|policy|analysis-queries|all]
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 source "$ROOT/scripts/lib/render.sh"
@@ -31,11 +31,17 @@ policy() {
   "$ROOT/scripts/policy-check.sh"
 }
 
+analysis_queries() {
+  info 'analysis-queries'
+  "$ROOT/scripts/analysis-queries-check.sh"
+}
+
 case ${1:-all} in
   lint) lint ;;
   render) render ;;
   policy) policy ;;
-  all) lint; render; policy ;;
-  *) fail "unknown check: $1 (lint, render, policy or all)" ;;
+  analysis-queries) analysis_queries ;;
+  all) lint; render; policy; analysis_queries ;;
+  *) fail "unknown check: $1 (lint, render, policy, analysis-queries or all)" ;;
 esac
 info 'all checks passed'

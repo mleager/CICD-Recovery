@@ -3,10 +3,10 @@
 .DEFAULT_GOAL := help
 SHELL := /usr/bin/env bash
 
-.PHONY: help test lint render policy lab-limits lab-up lab-down ui rollout
+.PHONY: help test lint render policy analysis-queries lab-limits lab-up lab-down ui rollout
 
 help: ## List targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-17s %s\n", $$1, $$2}'
 
 test: ## All repository checks (same as the ci workflow)
 	@scripts/test.sh all
@@ -19,6 +19,9 @@ render: ## Render the charts and check them against the schemas
 
 policy: ## Pinning, permissions and pod security policy
 	@scripts/test.sh policy
+
+analysis-queries: ## Check the canary analysis PromQL with promtool
+	@scripts/test.sh analysis-queries
 
 lab-limits: ## Raise the file-watcher limits until the next reboot (asks for sudo)
 	sudo sysctl fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288
