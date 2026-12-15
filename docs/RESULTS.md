@@ -78,3 +78,42 @@ From the dashboard's canary share query, sampled every 15 s through a normal rel
 | Pause at 80% | 4 | 74.5% | 81.0% |
 
 Before the abort in the failing release, the canary served 360 requests, at most **21.1%** of the total.
+
+### Calibration: six normal releases in a row
+
+Run on 2026-12-15 from 02:08 to 03:11 UTC at `d996304`. Each release switched `poolMaxConns` between 9 and 10, so every one was a new pod template with the same image and the lab traffic (about 20 requests/s). Each analysis took 17 measurements per metric, so 102 per metric and 612 in total.
+
+| Release | `lab-up` | Healthy after | Result |
+|---|---|---|---|
+| 1 | 632 s | 567 s | Successful |
+| 2 | 637 s | 568 s | Successful |
+| 3 | 626 s | 565 s | Successful |
+| 4 | 632 s | 565 s | Successful |
+| 5 | 622 s | 563 s | Successful |
+| 6 | 629 s | 565 s | Successful |
+
+No measurement failed, was inconclusive or recorded an error, and no release paused or aborted (FR-023, FR-024).
+
+| Metric | Lowest | Highest | Threshold | Margin |
+|---|---|---|---|---|
+| `canary-traffic` | 812 requests | 1,926 | ≥ 100 | lowest is 8× the minimum |
+| `canary-error-ratio` | 0 | 0 | < 0.01 | no 5xx in 612 measurements |
+| `error-ratio-delta` | 0 | 0 | ≤ 0.005 | |
+| `service-error-ratio` | 0 | 0 | < 0.02 | |
+| `canary-p95` | 4.83 ms | 4.91 ms | < 0.5 s | 100× |
+| `latency-ratio` | 0.097 | 0.098 | ≤ 1.5 | 15× |
+
+### Thresholds after calibration
+
+All initial values stay. The baseline sits far inside each one, and nothing in it argues for a tighter limit that would still hold under heavier load.
+
+| Setting | Final value | Reason |
+|---|---|---|
+| `minRequests` | 100 | The quietest window, at the 20% step, had 812 requests. 100 still catches a canary that gets no traffic, as the no-traffic test showed |
+| `maxErrorRatio` | 0.01 | The baseline has no 5xx at all. At the quietest window, 1% is about 8 errors, so one stray error (0.12%) can't fail a release, while a variant failing a few percent of requests does |
+| `maxErrorRatioDelta` | 0.005 | Stable pods also had no 5xx, so the delta is the canary ratio. It catches a canary that is worse than stable by half a percent, below `maxErrorRatio` |
+| `maxServiceErrorRatio` | 0.02 | No 5xx anywhere. It is higher than the canary limit because it averages all pods and is meant for the case where the stable pods fail too |
+| `maxP95Seconds` | 0.5 s | A hard ceiling. Normal p95 is in the app's lowest histogram bucket (below 5 ms), so that value is an estimate inside the bucket; a limit near it would judge interpolation, not latency |
+| `maxLatencyRatio` and the 0.05 s floor | 1.5 | Stable p95 is always below the floor, so this check fails when canary p95 passes 75 ms: 15× the normal value. The floor stops a 5 ms → 8 ms change, which is within bucket noise, from failing a release |
+
+A release that is slow but below 75 ms passes this check. That is a deliberate limit of a light-load lab; the deliberate-failure test above shows the latency checks do abort when crossed.

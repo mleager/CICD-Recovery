@@ -2,7 +2,7 @@
 
 **Status:** Design accepted (2026-12-11). This document covers how a release reaches traffic, how it's judged, and what each fault variant does. The decisions behind it are [ADR-0006](adr/0006-replica-canary-with-prometheus-analysis.md) (canary and analysis) and [ADR-0008](adr/0008-migrations-as-presync-hook.md) (migration timing).
 
-Every threshold below is an **initial value**. Milestone 4 calibrates it against baseline runs and records the final value, with its reason, in RESULTS.md.
+Every threshold below was calibrated in milestone 4 against six normal releases and kept; the data and the reason for each value are in [RESULTS.md](RESULTS.md#thresholds-after-calibration).
 
 ## Release types
 
