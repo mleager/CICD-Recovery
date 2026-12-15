@@ -35,7 +35,7 @@ The `ecom-canary` AnalysisTemplate receives two pod-template hashes:
 
 Prometheus keeps each pod's `rollouts_pod_template_hash` label when it scrapes, so every query can select one side. Health probes are never in these metrics: Ecom-Base excludes `/health/*` from its HTTP instruments.
 
-Queries use a 2-minute window and run every 30 seconds. `$H` below stands for the series selector `http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="<hash>"}`.
+Queries use a 2-minute window and run every 30 seconds. The first one waits 1 minute after the analysis starts: a canary that has only just started hasn't had 100 requests yet, so measuring at once would pause every release as inconclusive. `$H` below stands for the series selector `http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="<hash>"}`.
 
 | Metric | Query (shortened) | Pass | Fail | Otherwise |
 |---|---|---|---|---|

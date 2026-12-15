@@ -123,8 +123,8 @@ The network rules select pods by label, so the other charts must use these:
 
 | Template | Contents |
 |---|---|
-| `rollout.yaml` | `Rollout`, using the strategy in [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md#rollout). Milestone 4 adds the steps and a background analysis referencing `ecom-canary` |
-| `analysis-template.yaml` (milestone 4) | `AnalysisTemplate ecom-canary`, with the metrics from RELEASE_STRATEGY.md and the Prometheus address as a value |
+| `rollout.yaml` | `Rollout`, using the strategy in [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md#rollout): the steps from `canarySteps` and a background analysis referencing `ecom-canary` |
+| `analysis-template.yaml` | `AnalysisTemplate ecom-canary`, with the metrics from RELEASE_STRATEGY.md. The thresholds and the Prometheus address are values under `analysis` |
 | `service.yaml` | `Service ecom`: NodePort 30443 to 8443. The metrics port is **not** exposed. Also a `PodDisruptionBudget` with `maxUnavailable: 1` |
 | `migrate-job.yaml` | PreSync hook, `hook-delete-policy: BeforeHookCreation,HookSucceeded`, `backoffLimit: 0`, runs `migrate up` |
 | `podmonitor.yaml` | Scrapes port 9464 every 10 s and copies the pod's hash, version and variant onto every series (`rollouts_pod_template_hash`, `app_kubernetes_io_version`, `ecom_lab_variant`) |

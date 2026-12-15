@@ -1,0 +1,72 @@
+# Canary against stable, every 30 s over a 2-minute window (RELEASE_STRATEGY.md,
+# Analysis). Argo Rollouts fills in the two pod-template hashes.
+{{- $a := .Values.analysis }}
+{{- $h := `http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="{{args.%s}}"%s}` }}
+{{- $b := `http_server_request_duration_seconds_bucket{namespace="ecom", rollouts_pod_template_hash="{{args.%s}}"}` }}
+{{- $all := `http_server_request_duration_seconds_count{namespace="ecom"%s}` }}
+{{- $e5 := `, http_response_status_class="5xx"` }}
+{{- /* An empty numerator means no errors. The denominator is never guarded:
+       no requests at all is a question for canary-traffic. */}}
+{{- $ratio := `(sum(increase(%s[2m])) or vector(0)) / sum(increase(%s[2m]))` }}
+{{- $p95 := `histogram_quantile(0.95, sum by (le) (rate(%s[2m])))` }}
+{{- $canaryRatio := printf $ratio (printf $h "canary-hash" $e5) (printf $h "canary-hash" "") }}
+{{- $stableRatio := printf $ratio (printf $h "stable-hash" $e5) (printf $h "stable-hash" "") }}
+{{- $canaryP95 := printf $p95 (printf $b "canary-hash") }}
+{{- $stableP95 := printf $p95 (printf $b "stable-hash") }}
+{{- $metrics := list
+  (dict "name" "canary-traffic"
+        "note" "Too little data is never a pass: the result is inconclusive and the rollout pauses for a person to decide."
+        "query" (printf "sum(increase(%s[2m])) or vector(0)" (printf $h "canary-hash" ""))
+        "success" (printf ">= %v" $a.minRequests) "failure" "")
+  (dict "name" "canary-error-ratio"
+        "query" $canaryRatio
+        "success" (printf "< %v" $a.maxErrorRatio) "failure" (printf ">= %v" $a.maxErrorRatio))
+  (dict "name" "error-ratio-delta"
+        "query" (printf "(%s) - (%s)" $canaryRatio $stableRatio)
+        "success" (printf "<= %v" $a.maxErrorRatioDelta) "failure" (printf "> %v" $a.maxErrorRatioDelta))
+  (dict "name" "canary-p95"
+        "query" $canaryP95
+        "success" (printf "< %v" $a.maxP95Seconds) "failure" (printf ">= %v" $a.maxP95Seconds))
+  (dict "name" "latency-ratio"
+        "note" "Stable counts as at least 50 ms: below that the buckets are too coarse for a ratio to mean anything."
+        "query" (printf "(%s) / clamp_min(%s, 0.05)" $canaryP95 $stableP95)
+        "success" (printf "<= %v" $a.maxLatencyRatio) "failure" (printf "> %v" $a.maxLatencyRatio))
+  (dict "name" "service-error-ratio"
+        "note" "Every pod, stable included: after an unsafe migration the stable pods are the ones that fail."
+        "query" (printf $ratio (printf $all $e5) (printf $all ""))
+        "success" (printf "< %v" $a.maxServiceErrorRatio) "failure" (printf ">= %v" $a.maxServiceErrorRatio))
+}}
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: ecom-canary
+  labels:
+    {{- include "ecom.selector" "api" | nindent 4 }}
+spec:
+  args:
+    - name: canary-hash
+    - name: stable-hash
+  # Every metric: the first measurement after a minute of canary traffic, then
+  # every 30 s. Two failed measurements in a row abort; one noisy one can't. Two
+  # minutes without an answer from Prometheus also abort.
+  metrics:
+    {{- range $metrics }}
+    {{- with .note }}
+    # {{ . }}
+    {{- end }}
+    - name: {{ .name }}
+      initialDelay: {{ $a.initialDelay }}
+      interval: 30s
+      failureLimit: 1
+      consecutiveErrorLimit: 4
+      successCondition: {{ printf "result[0] %s" .success | quote }}
+      {{- if .failure }}
+      failureCondition: {{ printf "result[0] %s" .failure | quote }}
+      {{- else }}
+      failureCondition: "false"
+      {{- end }}
+      provider:
+        prometheus:
+          address: {{ $a.prometheusURL }}
+          query: {{ .query | quote }}
+    {{- end }}

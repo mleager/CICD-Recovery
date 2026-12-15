@@ -148,7 +148,8 @@ deploy_app() {
     lab_kubectl apply -f deploy/argocd/application.yaml >/dev/null </dev/null
     info "deploying main (${revision:0:7}) from GitHub through Argo CD"
   fi
-  wait_for_app "$revision" 300
+  # A release takes about 10 minutes through the canary steps (RELEASE_STRATEGY.md).
+  wait_for_app "$revision" 900
   info "the app is healthy ($((SECONDS - started)) s)"
 }
 

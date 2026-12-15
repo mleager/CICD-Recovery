@@ -14,10 +14,29 @@ spec:
     matchLabels:
       {{- include "ecom.selector" "api" | nindent 6 }}
   strategy:
-    # Replica-based (ADR-0006). The steps and the analysis come in milestone 4.
+    # Replica-based (ADR-0006): 1 pod of 5 is 20%. The longest pause is at the
+    # smallest share.
     canary:
       maxSurge: 1
       maxUnavailable: 0
+      steps:
+        {{- range .Values.canarySteps }}
+        - setWeight: {{ .weight }}
+        - pause:
+            duration: {{ .pause }}
+        {{- end }}
+      # From the first pause until 100%, so detection doesn't wait for a step.
+      analysis:
+        templates:
+          - templateName: ecom-canary
+        startingStep: 1
+        args:
+          - name: canary-hash
+            valueFrom:
+              podTemplateHashValue: Latest
+          - name: stable-hash
+            valueFrom:
+              podTemplateHashValue: Stable
   template:
     metadata:
       labels:
