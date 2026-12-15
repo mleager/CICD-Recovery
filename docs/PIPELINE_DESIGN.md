@@ -67,6 +67,14 @@ flowchart LR
 
 Because the PR is opened with `GITHUB_TOKEN`, GitHub holds its `ci` run until the maintainer clicks **Approve workflows to run** on the PR. Starting `ci` with `workflow_dispatch` instead doesn't work: those runs don't satisfy required checks ([ADR-0005](adr/0005-promotion-approval-and-gitops.md#spike-result-2026-12-12)). The PR body reminds the maintainer to approve the run.
 
+Repository settings the maintainer sets once, before the first run:
+
+| Setting | Where | Value |
+|---|---|---|
+| `production` Environment | Settings → Environments | Required reviewer: the maintainer. Deployment branches: `main` only |
+| Workflow permissions | Settings → Actions → General | "Allow GitHub Actions to create and approve pull requests" on, so `open-pr` can open the PR with `GITHUB_TOKEN` |
+| `promotion` label | Issues → Labels | Created once; `open-pr` adds it and `policy` keys on it |
+
 ## This repo: `ci`
 
 Triggers: `pull_request`, `push` to `main`. These are the required checks for `main`. Their names are stable because branch protection refers to them.

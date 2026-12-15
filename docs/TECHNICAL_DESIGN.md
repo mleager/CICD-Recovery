@@ -46,7 +46,7 @@ Makefile
 
 ### Tools
 
-The workstation needs Linux with Docker, kind, and the usual shell tools (`make`, `git`, `jq`, `openssl`). The lab scripts run every other tool from an image pinned by digest in `versions.env`, so `lab-up` behaves the same on any machine.
+The workstation needs Linux with Docker, kind, and the usual shell tools (`make`, `git`, `jq`, `openssl`). The scripts run every other tool from an image pinned by digest in `versions.env`, or, for `gh`, from a release checked against its checksum there. So they behave the same on any machine and in Actions, whose preinstalled tools are never used.
 
 | Tool | Runs as |
 |---|---|
@@ -56,6 +56,8 @@ The workstation needs Linux with Docker, kind, and the usual shell tools (`make`
 | Helm | Image `alpine/helm`, a community image, because Helm publishes none of its own |
 | k6 | Image, inside the cluster |
 | actionlint, shellcheck, kubeconform, yq | Images, through `make test` |
+| regctl, Trivy | Images, in the promotion checks. regctl reads a tag's digest and labels from GHCR without pulling the image; Trivy is the version Ecom-Base's release workflow uses |
+| `gh` | The exact release in `versions.env`, downloaded to `.cache/tools/` and checked against its checksum, for `gh attestation verify`. GitHub publishes no image for it |
 | Argo CD | Runs in the cluster. Its CLI isn't needed: `kubectl` reads the Application |
 
 - **In the scripts,** helper functions in `scripts/lib/common.sh` wrap the `docker run` commands.

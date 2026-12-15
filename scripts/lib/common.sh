@@ -73,6 +73,25 @@ fetch_chart() {
   printf '%s\n' "$path"
 }
 
+# fetch_gh downloads the GitHub CLI pinned in versions.env into .cache/tools,
+# checks its checksum and prints the binary's absolute path. Used locally and in
+# Actions, so the runner's preinstalled gh is never what runs.
+fetch_gh() {
+  local name=gh_${GH_VERSION:?}_linux_amd64 dir=$ROOT/.cache/tools sum=${GH_LINUX_AMD64_SHA256:?}
+  local bin=$dir/$name/bin/gh archive=$dir/$name.tar.gz
+  if [[ ! -x $bin ]] || ! sha256sum --check --status <<<"$sum  $archive" 2>/dev/null; then
+    mkdir -p "$dir"
+    curl -fsSL --retry 3 --max-time 120 -o "$archive.tmp" \
+      "https://github.com/cli/cli/releases/download/v$GH_VERSION/$name.tar.gz" \
+      || fail "could not download gh $GH_VERSION"
+    sha256sum --check --status <<<"$sum  $archive.tmp" || { rm -f "$archive.tmp"; fail "wrong checksum: gh $GH_VERSION"; }
+    mv "$archive.tmp" "$archive"
+    rm -rf "${dir:?}/$name"
+    tar -xzf "$archive" -C "$dir" "$name/bin/gh"
+  fi
+  printf '%s\n' "$bin"
+}
+
 # mirror_commit COMMIT makes COMMIT the main branch of the in-cluster mirror
 # (local mode). A bundle through "kubectl exec" means the mirror accepts no pushes.
 mirror_commit() {
