@@ -49,3 +49,32 @@ Run on 2026-12-14 with `LAB_MODE=gitops`. Argo CD deployed `main` at `11c5849` d
 The first run found a fault in `lab-up`: it reported the app healthy at once, from the previous deployment's status. It now reads `main`'s commit from GitHub and waits for that one. The times above are from after the fix.
 
 A new merge is picked up without anyone running `lab-up`: pull request 5 was merged at 23:45:08 UTC, and Argo CD showed its merge commit, `1aca80b`, at 23:45:53, 45 s later. The target is about a minute (60 s polling). That merge changed only scripts and docs, so nothing was redeployed.
+
+## Milestone 4: canary analysis
+
+Run on 2026-12-15 (UTC) on this branch at `a32c1b8`, plus the `lab-up` changes committed with these results. Each release changed one setting from a copy of the branch; the store ran 1.0.0 with the lab traffic on unless stated.
+
+### The release check under test
+
+| Test | Expected | Result |
+|---|---|---|
+| FR-023 inconclusive: traffic generator stopped before a release | Pauses, never promotes | First measurement 60 s after the analysis started: `canary-traffic` 0 requests, **Inconclusive**. The canary stayed at 1 pod of 5 for 19 min, past the 3-minute step pause, until it was promoted by hand. With traffic back, a new analysis passed and the release finished |
+| The same, after the `lab-up` fix | `lab-up` stops and says what to do | Stopped after 107 s: "the canary is paused: too little data to judge it". `abort` then sent all traffic back to the stable pods, and `lab-up` restored `Healthy` in 72 s |
+| A release that must fail: canary p95 limit 1 ms | Aborts by itself | `canary-p95` failed at 60 s (4.9 ms) and again at 90 s, and the rollout **aborted** at once: 1 min 30 s after the analysis started, 2 min 18 s after `lab-up` began. The canary pod went, all 5 serving pods ran the stable setting, and the Application showed `Degraded`. `lab-up` reported the analysis's reason. Redeploying the stable commit: `Healthy` in 14 s |
+
+The first no-traffic run found two faults in `lab-up`. It looked for the pause reason `InconclusiveAnalysis`, but Argo Rollouts uses `InconclusiveAnalysisRun`, so it waited the full 15 minutes. And it printed "the canary is at 40%" from the step index while the canary was still 1 pod. It now prints the number of canary pods.
+
+When the canary has no traffic, the other five metrics return no data and record `Error`, not a result. The inconclusive pause comes first, at the first measurement, so those errors don't reach the abort limit of 4 in a row.
+
+### The canary's share of requests (NFR-005)
+
+From the dashboard's canary share query, sampled every 15 s through a normal release. The lower values are while the newest pod's 1-minute rate was still building up.
+
+| Step | Pods (canary of 5) | Average | Highest |
+|---|---|---|---|
+| Pause at 20% | 1 | 17.8% | 20.6% |
+| Pause at 40% | 2 | 35.4% | 41.4% |
+| Pause at 60% | 3 | 55.8% | 60.1% |
+| Pause at 80% | 4 | 74.5% | 81.0% |
+
+Before the abort in the failing release, the canary served 360 requests, at most **21.1%** of the total.

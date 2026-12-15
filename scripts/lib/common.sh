@@ -100,13 +100,14 @@ wait_for_app() {
   while ((SECONDS < deadline)); do
     app=$(lab_kubectl get application ecom --namespace argocd --output json </dev/null)
     rollout=$(lab_kubectl get rollout ecom --namespace ecom --output json 2>/dev/null </dev/null || echo '{}')
-    now=$(jq --raw-output '.status // {} | select(.stableRS and .currentPodHash and .stableRS != .currentPodHash)
-      | [$r.spec.strategy.canary.steps[:(.currentStepIndex // 0) + 1][] | .setWeight // empty] | last // empty
-      | "the canary is at \(.)%"' --argjson r "$rollout" <<<"$rollout")
+    # Pods, not the step: an inconclusive pause can stop the rollout after its
+    # step index has moved on.
+    now=$(jq --raw-output 'select(.status.stableRS != .status.currentPodHash and .status.updatedReplicas > 0 and .status.abort != true)
+      | "the canary has \(.status.updatedReplicas // 0) of \(.spec.replicas) pods"' <<<"$rollout")
     [[ -z $now || $now == "$step" ]] || info "$now"
     step=$now
     previous=$state
-    if jq --exit-status 'any(.status.pauseConditions[]?; .reason == "InconclusiveAnalysis")' <<<"$rollout" >/dev/null; then
+    if jq --exit-status 'any(.status.pauseConditions[]?; .reason == "InconclusiveAnalysisRun")' <<<"$rollout" >/dev/null; then
       state=inconclusive
       [[ $previous == inconclusive ]] && break
       sleep 2
