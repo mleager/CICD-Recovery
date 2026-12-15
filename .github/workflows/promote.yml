@@ -1,0 +1,95 @@
+# Promotion (FR-010 – FR-012, ADR-0005, PIPELINE_DESIGN.md "promote"):
+# verify an Ecom-Base image, wait for the production Environment's reviewer,
+# then open a PR that changes only image.* in deploy/envs/production/values.yaml.
+# The PR's ci run is held until the maintainer approves it (ADR-0005).
+# Inputs reach the scripts only through env, never inside run: text.
+name: promote
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: Image repository under ghcr.io/mleager, e.g. ecom-base
+        required: true
+        type: string
+      version:
+        description: Version tag, e.g. 1.0.1
+        required: true
+        type: string
+      digest:
+        description: Digest the tag must resolve to, sha256:…
+        required: true
+        type: string
+
+permissions: {}
+
+# Two promotions never run at once; a second one waits.
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
+    outputs:
+      commit: ${{ steps.verify.outputs.commit }}
+      verified: ${{ steps.verify.outputs.verified }}
+      summary: ${{ steps.verify.outputs.summary }}
+    steps:
+      - name: Run from main only
+        env:
+          REF: ${{ github.ref }}
+        run: '[[ $REF == refs/heads/main ]] || { echo "FAIL: promote runs from main, not $REF" >&2; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: verify
+        name: Verify the image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ inputs.repository }}
+          VERSION: ${{ inputs.version }}
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          scripts/promote-verify.sh "$REPOSITORY" "$VERSION" "$DIGEST"
+          delimiter=$(openssl rand -hex 16)
+          {
+            echo "commit=$GITHUB_SHA"
+            echo "verified=$(jq -c . .cache/promote/verified.json)"
+            echo "summary<<$delimiter"
+            cat .cache/promote/summary.md
+            echo "$delimiter"
+          } >>"$GITHUB_OUTPUT"
+
+  approve:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    permissions: {}
+    steps:
+      - run: echo "Approved for production; the approver is recorded by open-pr."
+
+  open-pr:
+    needs: [verify, approve]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.commit }}
+      - name: Open the promotion PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED: ${{ needs.verify.outputs.verified }}
+          SUMMARY: ${{ needs.verify.outputs.summary }}
+        run: scripts/promote-pr.sh

@@ -61,11 +61,19 @@ flowchart LR
 
 | Job | Steps | Permissions |
 |---|---|---|
-| `verify` | 1. Input format: `repository` matches `^ecom-[a-z0-9-]+$`, `version` is a plain version, `digest` is `sha256:` plus 64 hex characters. 2. `docker buildx imagetools inspect ghcr.io/mleager/<repository>:<version>`: the tag must resolve to `digest`. 3. Labels: `version`, `variant` and `title` match the inputs; `source` is the Ecom-Base repository; read the schema labels. 4. `gh attestation verify oci://ghcr.io/mleager/<repository>@<digest> --repo mleager/Ecom-Base --signer-workflow mleager/Ecom-Base/.github/workflows/release.yml`. 5. Trivy rescan of the digest, failing on fixable CRITICAL. 6. **Contract guard (FR-015):** if `schema.breaks-below` is set and the release now in `values.yaml` has a lower `schema.latest`, stop. 7. Write a verification summary to the job summary and as an output | `contents: read`, `packages: read`, `attestations: read` |
-| `approve` | `environment: production` (required reviewer: the maintainer). No steps besides recording the approver from the run's metadata | none |
-| `open-pr` | Create branch `promote/<repository>-<version>-<short digest>`. Change only `image.*` in `deploy/envs/production/values.yaml`. Commit as `github-actions[bot]`, push, open the PR with the summary and approver in its body, label it `promotion` | `contents: write`, `pull-requests: write` |
+| `verify` | `scripts/promote-verify.sh` (locally `make promote-verify`), stopping at the first failure: 1. Input format: `repository` matches `^ecom-[a-z0-9-]+$`, `version` is a plain version, `digest` is `sha256:` plus 64 hex characters. 2. `regctl image digest ghcr.io/mleager/<repository>:<version>`: the tag must resolve to `digest`. 3. Labels: `version`, `variant` and `title` match the inputs; `source` is the Ecom-Base repository; read the schema labels (an image without them is refused, except 1.0.0 by its digest). 4. **Contract guard (FR-015):** if `schema.breaks-below` is set and the release now in `values.yaml` has a lower `schema.latest`, stop. It reads the deployed release from `deploy/envs/production/values.yaml` and its labels from GHCR. 5. `gh attestation verify oci://ghcr.io/mleager/<repository>@<digest> --repo mleager/Ecom-Base --signer-workflow mleager/Ecom-Base/.github/workflows/release.yml`. 6. Trivy rescan of the digest, failing on fixable CRITICAL. 7. Write a verification summary to the job summary and as an output | `contents: read`, `packages: read`, `attestations: read` |
+| `approve` | `environment: production` (required reviewer: the maintainer). No real steps: the wait for approval is the job | none |
+| `open-pr` | `scripts/promote-pr.sh`, from the commit `verify` checked (a dry run outside Actions). Read the approver from the run's Environment approvals, and stop if there is none. Create branch `promote/<repository>-<version>-<short digest>`. Change only the four `image.*` lines in `deploy/envs/production/values.yaml`, checked with yq. Commit as `github-actions[bot]`, push, open the PR with the summary and approver in its body, label it `promotion` | `contents: write`, `pull-requests: write`, `actions: read` (the approvals) |
 
 Because the PR is opened with `GITHUB_TOKEN`, GitHub holds its `ci` run until the maintainer clicks **Approve workflows to run** on the PR. Starting `ci` with `workflow_dispatch` instead doesn't work: those runs don't satisfy required checks ([ADR-0005](adr/0005-promotion-approval-and-gitops.md#spike-result-2026-12-12)). The PR body reminds the maintainer to approve the run.
+
+Repository settings the maintainer sets once, before the first run:
+
+| Setting | Where | Value |
+|---|---|---|
+| `production` Environment | Settings → Environments | Required reviewer: the maintainer. Deployment branches: `main` only |
+| Workflow permissions | Settings → Actions → General | "Allow GitHub Actions to create and approve pull requests" on, so `open-pr` can open the PR with `GITHUB_TOKEN` |
+| `promotion` label | Issues → Labels | Created once; `open-pr` adds it and `policy` keys on it |
 
 ## This repo: `ci`
 
@@ -75,7 +83,7 @@ Triggers: `pull_request`, `push` to `main`. These are the required checks for `m
 |---|---|
 | `lint` | `actionlint` (it also runs shellcheck on `run:` blocks), `shellcheck` on every `*.sh`, and `helm lint` on the charts. YAML syntax is covered by actionlint, helm and kubeconform, so there's no separate yamllint |
 | `render` | `helm template` of the `ecom` chart with the production values, the `lab-data`, `git-mirror` and `lab-traffic` charts, the Argo CD Application and the lab's own manifests, validated with `kubeconform`. The custom resource schemas are generated from the platform charts pinned in `versions.env`, so they match the cluster. Unknown fields are errors |
-| `policy` | `scripts/policy-check.sh` on the rendered manifests and lab files: every `image:` is pinned by digest (SEC-003), no `latest`, the pod security settings of SEC-006 and a memory limit are present, no chart contains a Secret, and no Service exposes the metrics port. The platform charts are rendered too, for the image rule only. On a promotion PR it also checks that the diff touches only `image.*` |
+| `policy` | `scripts/policy-check.sh` on the rendered manifests and lab files: every `image:` is pinned by digest (SEC-003), no `latest`, the pod security settings of SEC-006 and a memory limit are present, no chart contains a Secret, and no Service exposes the metrics port. The platform charts are rendered too, for the image rule only. On a promotion PR (branch `promote/…` or label `promotion`) it also checks that the diff touches only `image.*` in the production values, and that `image.*` is a GHCR repository, version, digest and matching variant. The job checks out two commits so it can compare with the base |
 | `analysis-queries` | `promtool` checks the PromQL in the AnalysisTemplates and the Grafana dashboards for syntax, and that each template uses only its own arguments. The real test is in the lab ([TEST_PLAN.md](TEST_PLAN.md)) |
 
 Every check runs its tool from an image pinned by digest in `versions.env` (`make test` locally, the same targets in `ci`), so local and CI results match.

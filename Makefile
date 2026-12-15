@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 SHELL := /usr/bin/env bash
 
-.PHONY: help test lint render policy analysis-queries lab-limits lab-up lab-down ui rollout
+.PHONY: help test lint render policy analysis-queries promote-verify lab-limits lab-up lab-down ui rollout
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-17s %s\n", $$1, $$2}'
@@ -22,6 +22,9 @@ policy: ## Pinning, permissions and pod security policy
 
 analysis-queries: ## Check the PromQL in the canary analysis and the dashboards
 	@scripts/test.sh analysis-queries
+
+promote-verify: ## Check an image before promotion, e.g. REPOSITORY=ecom-base VERSION=1.0.1 DIGEST=sha256:…
+	@scripts/promote-verify.sh "$(REPOSITORY)" "$(VERSION)" "$(DIGEST)"
 
 lab-limits: ## Raise the file-watcher limits until the next reboot (asks for sudo)
 	sudo sysctl fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288
