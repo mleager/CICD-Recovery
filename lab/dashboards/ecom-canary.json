@@ -1,0 +1,1036 @@
+{
+  "uid": "ecom-canary",
+  "title": "Ecom canary",
+  "description": "Canary against stable during a release (FR-029, RELEASE_STRATEGY.md).",
+  "tags": [
+    "ecom",
+    "canary"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "name": "Rollout phase",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "enable": true,
+        "iconColor": "purple",
+        "step": "15s",
+        "expr": "rollout_info{exported_namespace=\"ecom\", name=\"ecom\"} unless rollout_info{exported_namespace=\"ecom\", name=\"ecom\"} offset 15s",
+        "titleFormat": "Rollout {{phase}}",
+        "textFormat": "",
+        "tagKeys": "phase",
+        "useValueForTime": false
+      },
+      {
+        "name": "Canary step",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "enable": true,
+        "iconColor": "orange",
+        "step": "15s",
+        "expr": "kube_rollout_step{namespace=\"ecom\", rollout=\"ecom\"} != kube_rollout_step{namespace=\"ecom\", rollout=\"ecom\"} offset 15s",
+        "titleFormat": "Rollout step {{value}}",
+        "textFormat": "Index into the Rollout steps: with the lab settings, 1, 3, 5 and 7 are the pauses at 20, 40, 60 and 80%, and 8 is the end.",
+        "tagKeys": "",
+        "useValueForTime": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Canary against stable (what the release check compares)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "5xx error ratio",
+      "description": "Share of requests answered with a 5xx, per side, over 1 minute. The release check uses 2 minutes and fails the canary at 1% (canary-error-ratio).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(rate(http_server_request_duration_seconds_count{namespace=\"ecom\", http_response_status_class=\"5xx\"}[1m]) * on (rollouts_pod_template_hash) group_left () label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\")) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{namespace=\"ecom\"}[1m]) * on (rollouts_pod_template_hash) group_left () label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\"))",
+          "legendFormat": "stable",
+          "refId": "A",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(rate(http_server_request_duration_seconds_count{namespace=\"ecom\", http_response_status_class=\"5xx\"}[1m]) * on (rollouts_pod_template_hash) group_left () (label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"canary\", \"(.+)\") unless on (rollouts_pod_template_hash) label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\"))) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{namespace=\"ecom\"}[1m]) * on (rollouts_pod_template_hash) group_left () (label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"canary\", \"(.+)\") unless on (rollouts_pod_template_hash) label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\")))",
+          "legendFormat": "canary",
+          "refId": "B",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(0.01)",
+          "legendFormat": "limit",
+          "refId": "C",
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "stable"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "canary"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "p95 response time",
+      "description": "95th percentile from the app's histogram, per side, over 1 minute. The smallest bucket is 5 ms, so values below it are estimates. The release check fails the canary at 0.5 s.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{namespace=\"ecom\"}[1m]) * on (rollouts_pod_template_hash) group_left () label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\")))",
+          "legendFormat": "stable",
+          "refId": "A",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{namespace=\"ecom\"}[1m]) * on (rollouts_pod_template_hash) group_left () (label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"canary\", \"(.+)\") unless on (rollouts_pod_template_hash) label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\"))))",
+          "legendFormat": "canary",
+          "refId": "B",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(0.5)",
+          "legendFormat": "limit",
+          "refId": "C",
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "stable"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "canary"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Requests per second",
+      "description": "Requests the API pods answered, per side. Health checks are not counted.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(http_server_request_duration_seconds_count{namespace=\"ecom\"}[1m]) * on (rollouts_pod_template_hash) group_left () label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\"))",
+          "legendFormat": "stable",
+          "refId": "A",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(http_server_request_duration_seconds_count{namespace=\"ecom\"}[1m]) * on (rollouts_pod_template_hash) group_left () (label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"canary\", \"(.+)\") unless on (rollouts_pod_template_hash) label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\")))",
+          "legendFormat": "canary",
+          "refId": "B",
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "stable"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "canary"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Canary share of requests",
+      "description": "The canary's real share of traffic (NFR-005). With 5 pods each step should be close to 20, 40, 60 or 80%.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(http_server_request_duration_seconds_count{namespace=\"ecom\"}[1m]) * on (rollouts_pod_template_hash) group_left () (label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"canary\", \"(.+)\") unless on (rollouts_pod_template_hash) label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\"))) / (sum(rate(http_server_request_duration_seconds_count{namespace=\"ecom\"}[1m]) * on (rollouts_pod_template_hash) group_left () (label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"canary\", \"(.+)\") unless on (rollouts_pod_template_hash) label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\"))) + sum(rate(http_server_request_duration_seconds_count{namespace=\"ecom\"}[1m]) * on (rollouts_pod_template_hash) group_left () label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\")))",
+          "legendFormat": "canary",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "x": 8,
+        "y": 9,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "never"
+          },
+          "max": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "stable"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "canary"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Ready pods",
+      "description": "API pods that are ready, per side.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count((kube_pod_status_ready{namespace=\"ecom\", condition=\"true\"} == 1) * on (pod) group_left (rollouts_pod_template_hash) max by (pod, rollouts_pod_template_hash) (up{namespace=\"ecom\", job=\"ecom/ecom\"}) * on (rollouts_pod_template_hash) group_left () label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\"))",
+          "legendFormat": "stable",
+          "refId": "A",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count((kube_pod_status_ready{namespace=\"ecom\", condition=\"true\"} == 1) * on (pod) group_left (rollouts_pod_template_hash) max by (pod, rollouts_pod_template_hash) (up{namespace=\"ecom\", job=\"ecom/ecom\"}) * on (rollouts_pod_template_hash) group_left () (label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"canary\", \"(.+)\") unless on (rollouts_pod_template_hash) label_replace(kube_rollout_hashes{namespace=\"ecom\", rollout=\"ecom\"}, \"rollouts_pod_template_hash\", \"$1\", \"stable\", \"(.+)\")))",
+          "legendFormat": "canary",
+          "refId": "B",
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "x": 16,
+        "y": 9,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "stable"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "canary"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "The whole shop",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "5xx error ratio, all pods",
+      "description": "Every API pod, stable included. After an unsafe migration the stable pods are the ones that fail. The release check fails at 2% (service-error-ratio).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(rate(http_server_request_duration_seconds_count{namespace=\"ecom\", http_response_status_class=\"5xx\"}[1m])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{namespace=\"ecom\"}[1m]))",
+          "legendFormat": "all pods",
+          "refId": "A",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(0.02)",
+          "legendFormat": "limit",
+          "refId": "B",
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "all pods"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Traffic generator: failed requests",
+      "description": "The client's view, from k6: share of its requests that failed. It includes failures that never reached a pod.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(rate(k6_http_reqs_total{expected_response=\"false\"}[1m])) or vector(0)) / sum(rate(k6_http_reqs_total[1m]))",
+          "legendFormat": "failed",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "x": 8,
+        "y": 18,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Traffic generator: p95 response time",
+      "description": "The client's view, from k6, including TLS and the network. The highest p95 of the generator pods.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(k6_http_req_duration_p95)",
+          "legendFormat": "slowest generator",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "x": 16,
+        "y": 18,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "slowest generator"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "Release check",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Release check results",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "The latest result of each metric, per AnalysisRun, from the Argo Rollouts controller. The run name ends in the rollout revision.",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "expr": "max by (name, metric, phase) (analysis_run_metric_phase{exported_namespace=\"ecom\"} == 1)"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "renameByName": {
+              "name": "AnalysisRun",
+              "metric": "Metric",
+              "phase": "Result"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "AnalysisRun",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Result"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Successful": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Running": {
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "Inconclusive": {
+                        "color": "yellow",
+                        "index": 2
+                      },
+                      "Failed": {
+                        "color": "red",
+                        "index": 3
+                      },
+                      "Error": {
+                        "color": "red",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      }
+    }
+  ],
+  "templating": {
+    "list": []
+  }
+}

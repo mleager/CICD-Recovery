@@ -76,7 +76,7 @@ Triggers: `pull_request`, `push` to `main`. These are the required checks for `m
 | `lint` | `actionlint` (it also runs shellcheck on `run:` blocks), `shellcheck` on every `*.sh`, and `helm lint` on the charts. YAML syntax is covered by actionlint, helm and kubeconform, so there's no separate yamllint |
 | `render` | `helm template` of the `ecom` chart with the production values, the `lab-data`, `git-mirror` and `lab-traffic` charts, the Argo CD Application and the lab's own manifests, validated with `kubeconform`. The custom resource schemas are generated from the platform charts pinned in `versions.env`, so they match the cluster. Unknown fields are errors |
 | `policy` | `scripts/policy-check.sh` on the rendered manifests and lab files: every `image:` is pinned by digest (SEC-003), no `latest`, the pod security settings of SEC-006 and a memory limit are present, no chart contains a Secret, and no Service exposes the metrics port. The platform charts are rendered too, for the image rule only. On a promotion PR it also checks that the diff touches only `image.*` |
-| `analysis-queries` | `promtool` checks the PromQL in the AnalysisTemplates for syntax. The real test is in the lab ([TEST_PLAN.md](TEST_PLAN.md)) |
+| `analysis-queries` | `promtool` checks the PromQL in the AnalysisTemplates and the Grafana dashboards for syntax, and that each template uses only its own arguments. The real test is in the lab ([TEST_PLAN.md](TEST_PLAN.md)) |
 
 Every check runs its tool from an image pinned by digest in `versions.env` (`make test` locally, the same targets in `ci`), so local and CI results match.
 

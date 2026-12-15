@@ -64,3 +64,42 @@ grafana:
 
 kube-state-metrics:
   fullnameOverride: kube-state-metrics
+  # No metric says which pod-template hash is stable and which is the canary.
+  # These come from the Rollout's status, for the canary dashboard.
+  rbac:
+    extraRules:
+      - apiGroups: [argoproj.io]
+        resources: [rollouts]
+        verbs: [list, watch]
+  customResourceState:
+    enabled: true
+    config:
+      kind: CustomResourceStateMetrics
+      spec:
+        resources:
+          - groupVersionKind:
+              group: argoproj.io
+              version: v1alpha1
+              kind: Rollout
+            metricNamePrefix: kube_rollout
+            labelsFromPath:
+              rollout: [metadata, name]
+              namespace: [metadata, namespace]
+            metrics:
+              # 1, with the stable and the current (canary) hash as labels. They
+              # are the same when no release is in progress.
+              - name: hashes
+                help: Pod-template hashes of the stable and the current revision
+                each:
+                  type: Info
+                  info:
+                    labelsFromPath:
+                      stable: [status, stableRS]
+                      canary: [status, currentPodHash]
+              - name: step
+                help: Index of the current canary step
+                each:
+                  type: Gauge
+                  gauge:
+                    path: [status, currentStepIndex]
+                    nilIsZero: true

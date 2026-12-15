@@ -20,7 +20,7 @@ render: ## Render the charts and check them against the schemas
 policy: ## Pinning, permissions and pod security policy
 	@scripts/test.sh policy
 
-analysis-queries: ## Check the canary analysis PromQL with promtool
+analysis-queries: ## Check the PromQL in the canary analysis and the dashboards
 	@scripts/test.sh analysis-queries
 
 lab-limits: ## Raise the file-watcher limits until the next reboot (asks for sudo)
