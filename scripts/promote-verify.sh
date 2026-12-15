@@ -74,7 +74,12 @@ pass Inputs "repository, version and digest are well formed; variant \`$variant\
 # 2. The tag resolves to the digest.
 tag_ref=$registry/$repository:$version
 image_ref=$registry/$repository@$digest
-resolved=$(regctl image digest "$tag_ref" 2>&1) || stop Digest "could not read $tag_ref: $resolved"
+if ! resolved=$(regctl image digest "$tag_ref" 2>&1); then
+  # GHCR answers "unauthorized", not "not found", for a repository or tag that
+  # doesn't exist or isn't public.
+  grep -q unauthorized <<<"$resolved" && stop Digest "$tag_ref does not exist or is not public"
+  stop Digest "could not read $tag_ref: $resolved"
+fi
 [[ $resolved == "$digest" ]] || stop Digest "the tag $version points to $resolved, not the digest given"
 pass Digest "the tag \`$version\` resolves to the digest given"
 
@@ -93,7 +98,7 @@ revision=$(label "$oci.revision")
 [[ $revision =~ ^[0-9a-f]{40}$ ]] || stop Labels "revision label is '$revision', not a commit"
 schema=$(image_schema "$labels" "$digest") || stop Labels "$schema"
 read -r schema_latest schema_minimum breaks_below <<<"$schema"
-pass Labels "version, variant \`$variant\`, title and source match; revision \`${revision:0:12}\`; schema latest \`$schema_latest\`, minimum \`$schema_minimum\`, breaks-below \`$breaks_below\`"
+pass Labels "version, variant \`$variant\`, title and source match; revision \`${revision:0:12}\`; schema latest \`$schema_latest\`, minimum \`$schema_minimum\`, breaks-below \`${breaks_below/#-/none}\`"
 
 # 4. Contract guard: a release that removes what older releases need can only
 # follow a deployed release that no longer needs it (docs/ROLLBACK_PLAN.md).
