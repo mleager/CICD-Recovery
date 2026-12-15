@@ -127,6 +127,11 @@ install_platform() {
     install_release "$release"
     [[ $release != cert-manager ]] || install_ca
   done
+  # Grafana's sidecar loads every ConfigMap with this label.
+  lab_kubectl create configmap lab-dashboards --namespace monitoring --from-file=lab/dashboards \
+    --dry-run=client --output yaml </dev/null \
+    | lab_kubectl label --local --filename - grafana_dashboard=1 --output yaml \
+    | lab_kubectl apply --filename - >/dev/null
 }
 
 # deploy_app has Argo CD deploy the store, and waits until it runs.
@@ -148,7 +153,8 @@ deploy_app() {
     lab_kubectl apply -f deploy/argocd/application.yaml >/dev/null </dev/null
     info "deploying main (${revision:0:7}) from GitHub through Argo CD"
   fi
-  wait_for_app "$revision" 300
+  # A release takes about 10 minutes through the canary steps (RELEASE_STRATEGY.md).
+  wait_for_app "$revision" 900
   info "the app is healthy ($((SECONDS - started)) s)"
 }
 

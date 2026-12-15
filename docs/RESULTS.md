@@ -48,4 +48,72 @@ Run on 2026-12-14 with `LAB_MODE=gitops`. Argo CD deployed `main` at `11c5849` d
 
 The first run found a fault in `lab-up`: it reported the app healthy at once, from the previous deployment's status. It now reads `main`'s commit from GitHub and waits for that one. The times above are from after the fix.
 
-Not tested yet: Argo CD noticing a new merge to `main` by itself.
+A new merge is picked up without anyone running `lab-up`: pull request 5 was merged at 23:45:08 UTC, and Argo CD showed its merge commit, `1aca80b`, at 23:45:53, 45 s later. The target is about a minute (60 s polling). That merge changed only scripts and docs, so nothing was redeployed.
+
+## Milestone 4: canary analysis
+
+Run on 2026-12-15 (UTC) on this branch at `a32c1b8`, plus the `lab-up` changes committed with these results. Each release changed one setting from a copy of the branch; the store ran 1.0.0 with the lab traffic on unless stated.
+
+### The release check under test
+
+| Test | Expected | Result |
+|---|---|---|
+| FR-023 inconclusive: traffic generator stopped before a release | Pauses, never promotes | First measurement 60 s after the analysis started: `canary-traffic` 0 requests, **Inconclusive**. The canary stayed at 1 pod of 5 for 19 min, past the 3-minute step pause, until it was promoted by hand. With traffic back, a new analysis passed and the release finished |
+| The same, after the `lab-up` fix | `lab-up` stops and says what to do | Stopped after 107 s: "the canary is paused: too little data to judge it". `abort` then sent all traffic back to the stable pods, and `lab-up` restored `Healthy` in 72 s |
+| A release that must fail: canary p95 limit 1 ms | Aborts by itself | `canary-p95` failed at 60 s (4.9 ms) and again at 90 s, and the rollout **aborted** at once: 1 min 30 s after the analysis started, 2 min 18 s after `lab-up` began. The canary pod went, all 5 serving pods ran the stable setting, and the Application showed `Degraded`. `lab-up` reported the analysis's reason. Redeploying the stable commit: `Healthy` in 14 s |
+
+The first no-traffic run found two faults in `lab-up`. It looked for the pause reason `InconclusiveAnalysis`, but Argo Rollouts uses `InconclusiveAnalysisRun`, so it waited the full 15 minutes. And it printed "the canary is at 40%" from the step index while the canary was still 1 pod. It now prints the number of canary pods.
+
+When the canary has no traffic, the other five metrics return no data and record `Error`, not a result. The inconclusive pause comes first, at the first measurement, so those errors don't reach the abort limit of 4 in a row.
+
+### The canary's share of requests (NFR-005)
+
+From the dashboard's canary share query, sampled every 15 s through a normal release. The lower values are while the newest pod's 1-minute rate was still building up.
+
+| Step | Pods (canary of 5) | Average | Highest |
+|---|---|---|---|
+| Pause at 20% | 1 | 17.8% | 20.6% |
+| Pause at 40% | 2 | 35.4% | 41.4% |
+| Pause at 60% | 3 | 55.8% | 60.1% |
+| Pause at 80% | 4 | 74.5% | 81.0% |
+
+Before the abort in the failing release, the canary served 360 requests, at most **21.1%** of the total.
+
+### Calibration: six normal releases in a row
+
+Run on 2026-12-15 from 02:08 to 03:11 UTC at `d996304`. Each release switched `poolMaxConns` between 9 and 10, so every one was a new pod template with the same image and the lab traffic (about 20 requests/s). Each analysis took 17 measurements per metric, so 102 per metric and 612 in total.
+
+| Release | `lab-up` | Healthy after | Result |
+|---|---|---|---|
+| 1 | 632 s | 567 s | Successful |
+| 2 | 637 s | 568 s | Successful |
+| 3 | 626 s | 565 s | Successful |
+| 4 | 632 s | 565 s | Successful |
+| 5 | 622 s | 563 s | Successful |
+| 6 | 629 s | 565 s | Successful |
+
+No measurement failed, was inconclusive or recorded an error, and no release paused or aborted (FR-023, FR-024).
+
+| Metric | Lowest | Highest | Threshold | Margin |
+|---|---|---|---|---|
+| `canary-traffic` | 812 requests | 1,926 | ≥ 100 | lowest is 8× the minimum |
+| `canary-error-ratio` | 0 | 0 | < 0.01 | no 5xx in 612 measurements |
+| `error-ratio-delta` | 0 | 0 | ≤ 0.005 | |
+| `service-error-ratio` | 0 | 0 | < 0.02 | |
+| `canary-p95` | 4.83 ms | 4.91 ms | < 0.5 s | 100× |
+| `latency-ratio` | 0.097 | 0.098 | ≤ 1.5 | 15× |
+
+### Thresholds after calibration
+
+All initial values stay. The baseline sits far inside each one, and nothing in it argues for a tighter limit that would still hold under heavier load.
+
+| Setting | Final value | Reason |
+|---|---|---|
+| `minRequests` | 100 | The quietest window, at the 20% step, had 812 requests. 100 still catches a canary that gets no traffic, as the no-traffic test showed |
+| `maxErrorRatio` | 0.01 | The baseline has no 5xx at all. At the quietest window, 1% is about 8 errors, so one stray error (0.12%) can't fail a release, while a variant failing a few percent of requests does |
+| `maxErrorRatioDelta` | 0.005 | Stable pods also had no 5xx, so the delta is the canary ratio. It catches a canary that is worse than stable by half a percent, below `maxErrorRatio` |
+| `maxServiceErrorRatio` | 0.02 | No 5xx anywhere. It is higher than the canary limit because it averages all pods and is meant for the case where the stable pods fail too |
+| `maxP95Seconds` | 0.5 s | A hard ceiling. Normal p95 is in the app's lowest histogram bucket (below 5 ms), so that value is an estimate inside the bucket; a limit near it would judge interpolation, not latency |
+| `maxLatencyRatio` and the 0.05 s floor | 1.5 | Stable p95 is always below the floor, so this check fails when canary p95 passes 75 ms: 15× the normal value. The floor stops a 5 ms → 8 ms change, which is within bucket noise, from failing a release |
+
+A release that is slow but below 75 ms passes this check. That is a deliberate limit of a light-load lab; the deliberate-failure test above shows the latency checks do abort when crossed.

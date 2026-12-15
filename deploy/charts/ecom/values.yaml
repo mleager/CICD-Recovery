@@ -22,6 +22,24 @@ migration:
 
 replicas: 5
 
+# RELEASE_STRATEGY.md, Rollout. After the last pause the rollout goes to 100%.
+canarySteps:
+  - {weight: 20, pause: 3m}
+  - {weight: 40, pause: 2m}
+  - {weight: 60, pause: 2m}
+  - {weight: 80, pause: 2m}
+
+# RELEASE_STRATEGY.md, Analysis. Initial values; milestone 4 calibrates them.
+analysis:
+  prometheusURL: http://monitoring-prometheus.monitoring.svc:9090
+  initialDelay: 1m
+  minRequests: 100
+  maxErrorRatio: 0.01
+  maxErrorRatioDelta: 0.005
+  maxP95Seconds: 0.5
+  maxLatencyRatio: 1.5
+  maxServiceErrorRatio: 0.02
+
 resources:
   requests:
     cpu: 100m

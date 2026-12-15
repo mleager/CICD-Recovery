@@ -92,12 +92,27 @@ mirror_commit() {
 # A revert can match without a sync, when the reverted commit never got through.
 # Right after a sync, Argo CD still shows the old health for a moment (ADR-0010),
 # so a result counts when two checks in a row give it.
+# A release goes through the canary steps, so it prints each new step. An
+# inconclusive analysis pauses the rollout for a person: that stops the wait.
 wait_for_app() {
-  local deadline=$((SECONDS + $2)) app state=waiting previous message
+  local deadline=$((SECONDS + $2)) app rollout state=waiting previous message step='' now
   lab_kubectl annotate application ecom --namespace argocd argocd.argoproj.io/refresh=hard --overwrite >/dev/null </dev/null
   while ((SECONDS < deadline)); do
     app=$(lab_kubectl get application ecom --namespace argocd --output json </dev/null)
+    rollout=$(lab_kubectl get rollout ecom --namespace ecom --output json 2>/dev/null </dev/null || echo '{}')
+    # Pods, not the step: an inconclusive pause can stop the rollout after its
+    # step index has moved on.
+    now=$(jq --raw-output 'select(.status.stableRS != .status.currentPodHash and .status.updatedReplicas > 0 and .status.abort != true)
+      | "the canary has \(.status.updatedReplicas // 0) of \(.spec.replicas) pods"' <<<"$rollout")
+    [[ -z $now || $now == "$step" ]] || info "$now"
+    step=$now
     previous=$state
+    if jq --exit-status 'any(.status.pauseConditions[]?; .reason == "InconclusiveAnalysisRun")' <<<"$rollout" >/dev/null; then
+      state=inconclusive
+      [[ $previous == inconclusive ]] && break
+      sleep 2
+      continue
+    fi
     state=$(jq --raw-output --arg wanted "$1" '
       .status as $s | ($s.operationState // {}) as $op
       | if $s.sync.revision != $wanted or $s.sync.comparedTo.source.repoURL != .spec.source.repoURL or $op.phase == "Running" then "waiting"
@@ -116,5 +131,9 @@ wait_for_app() {
   message=$(jq --raw-output '.status | "sync \(.sync.status), health \(.health.status): " +
     ([.operationState.message, (.conditions[]?.message)] | map(select(.)) | join("; "))' <<<"$app")
   lab_kubectl get pods --namespace ecom >&2 </dev/null || true
+  if [[ $state == inconclusive ]]; then
+    fail 'the canary is paused: too little data to judge it. Decide with make rollout CMD="promote ecom" or CMD="abort ecom"'
+  fi
+  message+=$(jq --raw-output '.status.message // empty | "; rollout: \(.)"' <<<"$rollout")
   fail "the app was not deployed ($state): $message"
 }

@@ -2,7 +2,7 @@
 
 **Status:** Design accepted (2026-12-11). This document covers how a release reaches traffic, how it's judged, and what each fault variant does. The decisions behind it are [ADR-0006](adr/0006-replica-canary-with-prometheus-analysis.md) (canary and analysis) and [ADR-0008](adr/0008-migrations-as-presync-hook.md) (migration timing).
 
-Every threshold below is an **initial value**. Milestone 4 calibrates it against baseline runs and records the final value, with its reason, in RESULTS.md.
+Every threshold below was calibrated in milestone 4 against six normal releases and kept; the data and the reason for each value are in [RESULTS.md](RESULTS.md#thresholds-after-calibration).
 
 ## Release types
 
@@ -35,7 +35,7 @@ The `ecom-canary` AnalysisTemplate receives two pod-template hashes:
 
 Prometheus keeps each pod's `rollouts_pod_template_hash` label when it scrapes, so every query can select one side. Health probes are never in these metrics: Ecom-Base excludes `/health/*` from its HTTP instruments.
 
-Queries use a 2-minute window and run every 30 seconds. `$H` below stands for the series selector `http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="<hash>"}`.
+Queries use a 2-minute window and run every 30 seconds. The first one waits 1 minute after the analysis starts: a canary that has only just started hasn't had 100 requests yet, so measuring at once would pause every release as inconclusive. `$H` below stands for the series selector `http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="<hash>"}`.
 
 | Metric | Query (shortened) | Pass | Fail | Otherwise |
 |---|---|---|---|---|
