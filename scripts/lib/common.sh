@@ -92,6 +92,32 @@ fetch_gh() {
   printf '%s\n' "$bin"
 }
 
+# image_schema LABELS_JSON DIGEST prints an image's schema labels as
+# "latest minimum breaks_below" (breaks_below is "-" when not declared)
+# (docs/PIPELINE_DESIGN.md, Schema labels). 1.0.0 predates the labels, so its
+# values are fixed here, keyed by its digest. Any other image without them is
+# refused: it prints the reason and returns 1.
+SCHEMA_EXCEPTION_DIGEST=sha256:00fc40884c550acadb2c577ad57af0d06d74329a13946704fd8ef87ac46e3d57
+image_schema() {
+  local labels=$1 digest=$2 key=io.github.mleager.ecom.schema latest minimum breaks
+  if [[ $digest == "$SCHEMA_EXCEPTION_DIGEST" ]]; then
+    printf '16 16 -\n'
+    return
+  fi
+  latest=$(jq -r --arg k "$key.latest" '.[$k] // ""' <<<"$labels")
+  minimum=$(jq -r --arg k "$key.minimum" '.[$k] // ""' <<<"$labels")
+  breaks=$(jq -r --arg k "$key.breaks-below" '.[$k] // "-"' <<<"$labels")
+  if [[ ! $latest =~ ^[0-9]+$ || ! $minimum =~ ^[0-9]+$ ]]; then
+    printf 'no schema.latest and schema.minimum labels, so its schema is unknown\n'
+    return 1
+  fi
+  if [[ $breaks != - && ! $breaks =~ ^[0-9]+$ ]]; then
+    printf 'schema.breaks-below is %s, not a migration number\n' "$breaks"
+    return 1
+  fi
+  printf '%s %s %s\n' "$latest" "$minimum" "$breaks"
+}
+
 # mirror_commit COMMIT makes COMMIT the main branch of the in-cluster mirror
 # (local mode). A bundle through "kubectl exec" means the mirror accepts no pushes.
 mirror_commit() {

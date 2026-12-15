@@ -4,8 +4,10 @@
 #   1. inputs: a plain version and a digest; tags alone and "latest" are refused
 #   2. the tag ghcr.io/mleager/REPOSITORY:VERSION resolves to DIGEST
 #   3. the labels name this version, variant and title, and the Ecom-Base source
-#   4. the provenance attestation was signed by Ecom-Base's release workflow
-#   5. a Trivy rescan finds no CRITICAL vulnerability that has a fix
+#   4. contract guard (FR-015): its schema.breaks-below is not above the
+#      schema.latest of the release deployed now (deploy/envs/production)
+#   5. the provenance attestation was signed by Ecom-Base's release workflow
+#   6. a Trivy rescan finds no CRITICAL vulnerability that has a fix
 # It stops at the first failed check. Either way it writes a summary to
 # .cache/promote/summary.md (and to the job summary in Actions); on success also
 # .cache/promote/verified.json, which later steps read.
@@ -89,11 +91,31 @@ oci=org.opencontainers.image
   || stop Labels "source label is '$(label "$oci.source")', not the Ecom-Base repository"
 revision=$(label "$oci.revision")
 [[ $revision =~ ^[0-9a-f]{40}$ ]] || stop Labels "revision label is '$revision', not a commit"
-schema=io.github.mleager.ecom.schema
-schema_latest=$(label "$schema.latest") schema_minimum=$(label "$schema.minimum") breaks_below=$(label "$schema.breaks-below")
-pass Labels "version, variant \`$variant\`, title and source match; revision \`${revision:0:12}\`; schema latest \`${schema_latest:-none}\`, minimum \`${schema_minimum:-none}\`, breaks-below \`${breaks_below:-none}\`"
+schema=$(image_schema "$labels" "$digest") || stop Labels "$schema"
+read -r schema_latest schema_minimum breaks_below <<<"$schema"
+pass Labels "version, variant \`$variant\`, title and source match; revision \`${revision:0:12}\`; schema latest \`$schema_latest\`, minimum \`$schema_minimum\`, breaks-below \`$breaks_below\`"
 
-# 4. Provenance attestation.
+# 4. Contract guard: a release that removes what older releases need can only
+# follow a deployed release that no longer needs it (docs/ROLLBACK_PLAN.md).
+values=deploy/envs/production/values.yaml
+deployed=$(run_tool "$YQ_IMAGE" -o json '.image' "$values") || stop Contract "could not read $values"
+deployed_repo=$(jq -r '.repository' <<<"$deployed") deployed_version=$(jq -r '.version' <<<"$deployed")
+deployed_digest=$(jq -r '.digest' <<<"$deployed")
+deployed_name="${deployed_repo##*/} $deployed_version"
+deployed_labels=$(regctl image config --platform linux/amd64 "$registry/${deployed_repo##*/}@$deployed_digest" \
+  --format '{{json .Config.Labels}}' 2>&1) || stop Contract "could not read the deployed $deployed_name: $deployed_labels"
+deployed_schema=$(image_schema "$deployed_labels" "$deployed_digest") || stop Contract "the deployed $deployed_name has $deployed_schema"
+read -r deployed_latest _ _ <<<"$deployed_schema"
+if [[ $breaks_below != - ]] && ((deployed_latest < breaks_below)); then
+  stop Contract "this release breaks releases whose schema is below $breaks_below, and the deployed $deployed_name has schema $deployed_latest. Deploy a release with schema $breaks_below or later first"
+fi
+if [[ $breaks_below == - ]]; then
+  pass Contract "declares no breaking migration; the deployed $deployed_name has schema $deployed_latest"
+else
+  pass Contract "breaks releases below schema $breaks_below; the deployed $deployed_name has schema $deployed_latest"
+fi
+
+# 5. Provenance attestation.
 gh=$(fetch_gh)
 [[ $registry == ghcr.io/mleager ]] || stop Provenance 'a local test copy has no attestation'
 if ! attestation=$("$gh" attestation verify "oci://$image_ref" --repo "$source_repo" \
@@ -107,7 +129,7 @@ fi
 run_url=$(jq -r 'first(.[].verificationResult.signature.certificate.runInvocationURI) // ""' <<<"$attestation")
 pass Provenance "signed by \`$signer_workflow\`${run_url:+, run $run_url}"
 
-# 5. Trivy rescan. The vulnerability database is fetched fresh each time.
+# 6. Trivy rescan. The vulnerability database is fetched fresh each time.
 mkdir -p "$ROOT/.cache/trivy"
 if ! docker run --rm --quiet --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$ROOT/.cache/trivy:/cache" -v "$out:/output" "$TRIVY_IMAGE" \
@@ -126,7 +148,10 @@ pass Scan "no fixable CRITICAL vulnerability (${counts:-no findings})"
 jq -n --arg repository "$repository" --arg version "$version" --arg digest "$digest" --arg variant "$variant" \
   --arg revision "$revision" --arg latest "$schema_latest" --arg minimum "$schema_minimum" \
   --arg breaks_below "$breaks_below" --arg attestation_run "$run_url" \
+  --arg deployed_repo "$deployed_repo" --arg deployed_version "$deployed_version" --arg deployed_digest "$deployed_digest" \
   '{repository: ("ghcr.io/mleager/" + $repository), $version, $digest, $variant, $revision,
-    schema: {$latest, $minimum, breaks_below: $breaks_below}, $attestation_run}' >"$out/verified.json"
+    schema: {latest: ($latest | tonumber), minimum: ($minimum | tonumber),
+      breaks_below: (if $breaks_below == "-" then null else ($breaks_below | tonumber) end)},
+    deployed: {repository: $deployed_repo, version: $deployed_version, digest: $deployed_digest}, $attestation_run}' >"$out/verified.json"
 publish
 printf 'PASS: %s verified\n' "$image_ref" >&2
