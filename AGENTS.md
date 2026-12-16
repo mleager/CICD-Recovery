@@ -18,6 +18,7 @@ Tools run from images pinned in `versions.env`; only Docker and kind are install
 - **No application code here, and no changes to it** (master context §2.4). The app is consumed as images from `ghcr.io/mleager/ecom-<variant>`. A fault that must live in the code is a variant built from a tag in Ecom-Base ([ADR-0002](docs/adr/0002-fault-variant-images.md)).
 - **Images are pinned by digest, everywhere.** No `latest` and no tag-only references, including platform images and the kind node image.
 - **Dependencies:** exact versions for charts, CLIs and images, and every GitHub Action pinned to a commit SHA. A new version must be at least two weeks old.
+- **Security releases** (a release whose notes list security fixes) may be adopted before they are two weeks old, when the fix applies here. Record the release date, the fixes and the adoption date next to the pin in `versions.env`.
 - **The cluster pulls; nothing pushes.** CI never holds a kubeconfig or cluster credentials.
 - **Production mode only:** TLS to the API, `verify-full` to PostgreSQL, STARTTLS to Mailpit. Never send real mail.
 - **Local only.** Nothing creates cloud resources or costs money.
