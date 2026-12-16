@@ -117,3 +117,20 @@ All initial values stay. The baseline sits far inside each one, and nothing in i
 | `maxLatencyRatio` and the 0.05 s floor | 1.5 | Stable p95 is always below the floor, so this check fails when canary p95 passes 75 ms: 15× the normal value. The floor stops a 5 ms → 8 ms change, which is within bucket noise, from failing a release |
 
 A release that is slow but below 75 ms passes this check. That is a deliberate limit of a light-load lab; the deliberate-failure test above shows the latency checks do abort when crossed.
+
+## Milestone 5: promotion
+
+### Promotions that must be refused (FR-010, SEC-003, SEC-004)
+
+Run on 2026-12-15 (UTC) from `main` at `8adbbd3`, started by hand from the Actions tab. Each run stopped in `verify`, so `approve` and `open-pr` were skipped: nothing waited for approval and no branch or PR was created. The reasons are from each run's job summary.
+
+| Case | Inputs | Run | Stopped at | Reason given |
+|---|---|---|---|---|
+| Wrong digest for the tag | `ecom-base` `1.0.0` `sha256:aaaa…` | [49654001328](https://github.com/mleager/CICD-Recovery/actions/runs/49654001328), 14 s | Digest | the tag 1.0.0 points to `sha256:00fc4088…`, not the digest given |
+| Tag only | `ecom-base` `1.0.0`, digest `1.0.0` | [49654260908](https://github.com/mleager/CICD-Recovery/actions/runs/49654260908), 5 s | Inputs | digest must be `sha256:` and 64 hex characters |
+| No provenance attestation (1.0.0) | `ecom-base` `1.0.0` `sha256:00fc4088…` | [49654523689](https://github.com/mleager/CICD-Recovery/actions/runs/49654523689), 18 s | Provenance | GitHub has no attestation for this digest. Inputs, digest, labels and the contract guard passed first |
+| Wrong variant | `ecom-cicd-errors` `1.0.0` `sha256:00fc4088…` | [49654760858](https://github.com/mleager/CICD-Recovery/actions/runs/49654760858), 8 s | Digest | GHCR answered `unauthorized` |
+
+- **Wrong variant on GitHub** could only be tried as a repository that doesn't exist yet. GHCR answers `unauthorized` rather than "not found" for those, so the message now says the image "does not exist or is not public". A mislabelled image (variant label `cicd-errors` under `ecom-base`) was refused at Labels in a local run; it gets a GitHub run once `ecom-cicd-errors` is published (milestone 6).
+- **The contract guard** passed for 1.0.0 using the fixed exception (schema 16), as the provenance run shows.
+- **Durations** include fetching the pinned `gh`; the provenance run is the longest because it reaches the fourth and fifth checks.
