@@ -134,3 +134,24 @@ Run on 2026-12-15 (UTC) from `main` at `8adbbd3`, started by hand from the Actio
 - **Wrong variant on GitHub** could only be tried as a repository that doesn't exist yet. GHCR answers `unauthorized` rather than "not found" for those, so the message now says the image "does not exist or is not public". A mislabelled image (variant label `cicd-errors` under `ecom-base`) was refused at Labels in a local run; it gets a GitHub run once `ecom-cicd-errors` is published (milestone 6).
 - **The contract guard** passed for 1.0.0 using the fixed exception (schema 16), as the provenance run shows.
 - **Durations** include fetching the pinned `gh`; the provenance run is the longest because it reaches the fourth and fifth checks.
+
+### A valid promotion, from release to production (FR-011, FR-012, FR-013)
+
+Ecom-Base `base-v1.0.1` (Go 1.27.5 and `x/net` 0.64.0, adopted early as security releases) was published by its release workflow and promoted on 2026-12-16 (UTC) with the lab in `gitops` mode, so the merge itself deployed it.
+
+| Time (UTC) | Event |
+|---|---|
+| 22:49:56 | GitHub Release `base-v1.0.1`: `ghcr.io/mleager/ecom-base@sha256:85aef8f7…`, from [run 49923211850](https://github.com/mleager/Ecom-Base/actions/runs/49923211850) |
+| 22:59:08 | [promote run 49926615946](https://github.com/mleager/CICD-Recovery/actions/runs/49926615946) started |
+| 22:59:13 – 22:59:48 | `verify` passed all six checks in 35 s: digest, labels, contract guard (schema 16 → 16, no `breaks-below`), provenance from Ecom-Base's `release.yml`, Trivy (2 MEDIUM, nothing blocking) |
+| 23:03:30 | `production` Environment approved by the maintainer; `approve` had waited until then |
+| 23:03:53 | `open-pr` opened [PR 9](https://github.com/mleager/CICD-Recovery/pull/9) as `github-actions[bot]`, labelled `promotion`, approver in the body. Its diff changes only `image.version` and `image.digest` |
+| 23:05:19 – 23:05:27 | The held `ci` run, once approved: `policy` (with the promotion rule), `analysis-queries`, `lint` and `render` passed |
+| 23:05:34 | Merged as `ae8b913` |
+| 23:05:43 – 23:05:55 | Argo CD synced `ae8b913`, 9 s after the merge, PreSync migration included |
+| 23:06:00 | Canary analysis started; 1 canary pod by 23:06:33 |
+| 23:15:20 | Rollout `Healthy`: all 5 pods on `85aef8f7…`, 9 min 46 s after the merge |
+
+The analysis took 17 measurements of each of the six metrics, all successful: no 5xx on the canary or the service, canary p95 4.80–4.84 ms, latency ratio 0.096–0.097, canary traffic 780–1,895 requests per window. These are inside the calibrated ranges from milestone 4.
+
+The one manual step besides the two approvals is **Approve workflows to run** on the PR, as ADR-0005 expects for a PR opened with `GITHUB_TOKEN`.
