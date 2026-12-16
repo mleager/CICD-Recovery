@@ -1,6 +1,6 @@
 # The desired state. Argo CD deploys what this file says on main.
-# image.* changes only through the promotion workflow or a revert. 1.0.0 is the
-# one exception: it predates the release workflow (docs/IMPLEMENTATION_PLAN.md).
+# image.* changes only through the promotion workflow or a revert. The first
+# value, 1.0.0, was the one exception: it predates the release workflow.
 image:
   repository: ghcr.io/mleager/ecom-base
   version: 1.0.1
