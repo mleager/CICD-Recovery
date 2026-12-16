@@ -138,8 +138,8 @@ The network rules select pods by label, so the other charts must use these:
 ```yaml
 image:
   repository: ghcr.io/mleager/ecom-base   # changed only by promote
-  version: 1.0.0
-  digest: sha256:00fc40884c550acadb2c577ad57af0d06d74329a13946704fd8ef87ac46e3d57
+  version: 1.0.1
+  digest: sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889
   variant: base
 config:
   frontendOrigin: https://localhost:8443

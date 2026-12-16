@@ -88,6 +88,8 @@ Two of the 36 are retired, so shoppers see 42 products. The 8 long ones get abou
 
 Each variant is built from a `variant/<name>` branch in Ecom-Base, taken from `main` and never merged ([ADR-0002](adr/0002-fault-variant-images.md#update-2026-12-12-where-variants-branch-from)). It is tagged `<name>-v1.0.0` and published as `ecom-<name>:1.0.0`. Its `DESCRIPTION` label states the fault. Every variant release must pass the full, unchanged Ecom-Base test suite in its release workflow. That release run is part of the scenario's evidence, because it shows the fault passing ordinary tests.
 
+**Baseline:** since milestone 5 the deployed release is 1.0.1. It has the same application code and schema (16) as 1.0.0; only Go and `golang.org/x/net` changed (security releases). Where this document and [ROLLBACK_PLAN.md](ROLLBACK_PLAN.md) name 1.0.0 as the stable release, 1.0.1 behaves the same, and each scenario milestone updates the names as it runs.
+
 | Variant | Application change against 1.0.0 | Production symptom | Expected analysis result |
 |---|---|---|---|
 | `cicd-errors` | Product detail gains a server-generated `summary` field. The new truncation helper returns an error for descriptions longer than 512 bytes, which becomes a 500 | About 19% of product-detail requests fail. Fixtures (at most 73 characters) and existing tests never reach the branch | `canary-error-ratio` of about 0.095, so a fail within about 1–2 minutes |

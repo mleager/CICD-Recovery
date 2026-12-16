@@ -1,6 +1,6 @@
 # Commerce Reliability Lab: Project 2, CI/CD recovery
 
-> **Status: design accepted, implementation in progress.** `make lab-up` brings up the store on release 1.0.0 through Argo CD, with a catalog and steady test traffic. Every release goes out as a canary that Prometheus analysis promotes, pauses or aborts, and a Grafana dashboard shows it. Promotion is next. No scenario has run yet; [RESULTS.md](docs/RESULTS.md) has the lab's measurements. See [docs/](docs/README.md).
+> **Status: design accepted, implementation in progress.** `make lab-up` brings up the store on the release `main` names (1.0.1) through Argo CD, with a catalog and steady test traffic. Every release goes out as a canary that Prometheus analysis promotes, pauses or aborts, and a Grafana dashboard shows it. Releases reach production through `promote`: verification, an approval, then a PR; 1.0.1 went that way. The faulty-release scenario is next. No scenario has run yet; [RESULTS.md](docs/RESULTS.md) has the lab's measurements. See [docs/](docs/README.md).
 
 A release passes every test, then fails real requests. This project builds the delivery pipeline that catches that on its own: it ships approved image digests through GitOps, exposes each release to a small share of traffic first, compares the new pods with the old ones using the application's own metrics, and aborts automatically when the new version is worse. It also shows when rolling back is *not* enough, because the database has already moved on.
 
