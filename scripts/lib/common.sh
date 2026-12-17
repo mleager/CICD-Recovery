@@ -182,3 +182,24 @@ wait_for_app() {
   message+=$(jq --raw-output '.status.message // empty | "; rollout: \(.)"' <<<"$rollout")
   fail "the app was not deployed ($state): $message"
 }
+
+# prom_query QUERY [TIME] runs an instant PromQL query through the API server's
+# service proxy and prints the JSON result. TIME is RFC 3339 or Unix seconds.
+PROMETHEUS_PROXY=/api/v1/namespaces/monitoring/services/monitoring-prometheus:9090/proxy/api/v1
+prom_query() {
+  local args
+  args="query=$(jq -rn --arg q "$1" '$q | @uri')"
+  [[ -z ${2:-} ]] || args+="&time=$2"
+  lab_kubectl get --raw "$PROMETHEUS_PROXY/query?$args" </dev/null | jq -e 'select(.status == "success") | .data.result'
+}
+
+# prom_value QUERY [TIME] prints the first sample's value, or nothing.
+prom_value() { prom_query "$@" | jq -r '.[0].value[1] // empty'; }
+
+# prom_range QUERY START END STEP runs a range query and prints the JSON result.
+prom_range() {
+  local q
+  q=$(jq -rn --arg q "$1" '$q | @uri')
+  lab_kubectl get --raw "$PROMETHEUS_PROXY/query_range?query=$q&start=$2&end=$3&step=$4" </dev/null \
+    | jq -e 'select(.status == "success") | .data.result'
+}

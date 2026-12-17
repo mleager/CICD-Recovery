@@ -67,6 +67,19 @@ save_canary_logs() {
   done
 }
 
+# note_canary records the canary's pod-template hash and when its first pod
+# became ready (NFR-004 counts from there).
+note_canary() {
+  local hash ready
+  hash=$(jq -r 'select(.status.currentPodHash != .status.stableRS and .status.abort != true) | .status.currentPodHash // empty' <<<"$1")
+  [[ -n $hash ]] || return 0
+  [[ $(jq -r '.canary_hash // empty' "$state/state.json") == "$hash" ]] || record canary_hash "$hash"
+  [[ -z $(jq -r '.canary_ready_at // empty' "$state/state.json") ]] || return 0
+  ready=$(lab_kubectl get pods --namespace ecom --selector "rollouts-pod-template-hash=$hash" --output json </dev/null \
+    | jq -r '[.items[].status.conditions[]? | select(.type == "Ready" and .status == "True") | .lastTransitionTime] | sort | first // empty')
+  [[ -z $ready ]] || record canary_ready_at "$ready"
+}
+
 # reseed runs the catalog seed again, so the lab data the scenario counts on is
 # there (8 long descriptions among 42 visible products). It only adds or
 # repairs; nothing in this scenario changes the schema.
@@ -124,6 +137,7 @@ follow() {
   while ((SECONDS < deadline)); do
     rollout=$(rollout_json)
     save_canary_logs "$rollout"
+    note_canary "$rollout"
     now_step=$(jq -r 'select(.status.abort != true and .status.currentPodHash != .status.stableRS)
       | "the canary has \(.status.updatedReplicas // 0) of \(.spec.replicas) pods"' <<<"$rollout")
     [[ -z $now_step || $now_step == "$step" ]] || info "$now_step"
@@ -159,7 +173,8 @@ rm -rf "$state"
 mkdir -p "$state/raw"
 jq -n --arg n "$name" --arg m "$mode" --arg r "$base_revision" --arg b "$base_digest" \
   --arg tr "$TARGET_REPOSITORY" --arg tv "$TARGET_VERSION" --arg td "$TARGET_DIGEST" --arg e "$EXPECTED_OUTCOME" --arg t "$(now)" \
-  '{scenario: $n, mode: $m, base_revision: $r, base_digest: $b, target_repository: $tr, target_version: $tv,
+  --arg sh "$(jq -r .status.stableRS <<<"$rollout")" \
+  '{scenario: $n, mode: $m, base_revision: $r, base_digest: $b, stable_hash: $sh, target_repository: $tr, target_version: $tv,
     target_digest: $td, expected_outcome: $e, started_at: $t}' >"$state/state.json"
 info "scenario $name in $mode mode; stable runs $base_digest"
 
@@ -189,7 +204,7 @@ if [[ $outcome == aborted ]]; then
 fi
 record contained_at "$(now)"
 if [[ -x $dir/check.sh ]]; then
-  "$dir/check.sh" contained || status=1
+  "$dir/check.sh" contained | tee "$state/check-contained.txt" || status=1
 fi
 
 # --- Recover -----------------------------------------------------------------
@@ -212,7 +227,7 @@ if [[ $outcome != promoted ]]; then
   record recovered_at "$(now)"
   snapshot recovered
   if [[ -x $dir/check.sh ]]; then
-    "$dir/check.sh" recovered || status=1
+    "$dir/check.sh" recovered | tee "$state/check-recovered.txt" || status=1
   fi
 fi
 record finished_at "$(now)"
