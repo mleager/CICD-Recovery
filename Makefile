@@ -38,5 +38,8 @@ lab-down: ## Delete the lab and check that nothing is left
 ui: ## Open Argo CD, Grafana, Prometheus and Mailpit on localhost until Ctrl+C
 	@scripts/lab-ui.sh
 
+scenario-run: ## Run a scenario end to end, e.g. SCENARIO=faulty-release
+	@scripts/scenario.sh $(SCENARIO)
+
 rollout: ## Argo Rollouts command in the lab, e.g. CMD="get rollout ecom"
 	@source scripts/lib/common.sh && load_versions && lab_rollouts --namespace ecom $(or $(CMD),--help)
