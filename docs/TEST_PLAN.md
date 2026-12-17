@@ -28,7 +28,7 @@
 | FR-022 – FR-025 | Faulty-release and failing-health scenarios | Scenario |
 | FR-023 calibration | **Baseline stability:** 5 consecutive configuration-only rollouts of 1.0.0 (for example, changing a pod annotation) complete with no abort and no inconclusive result | Lab |
 | FR-023 inconclusive | Stop the traffic generator during a canary: the analysis becomes inconclusive and the rollout pauses, never promotes | Lab |
-| FR-026, FR-027 | After the faulty-release abort: a revert PR exists, references the failing status and restores 1.0.0 after merge | Scenario |
+| FR-026, FR-027 | After the faulty-release abort: a revert PR exists, references the failing status and restores the stable release (1.0.1) after merge | Scenario |
 | FR-028, FR-029 | The dashboard shows non-zero canary and stable traffic during every scenario | Lab |
 | FR-030 – FR-032 | Each scenario's evidence folder contains every file in TECHNICAL_DESIGN.md's export table; GitHub shows the commit statuses and Deployments (gitops mode only) | Scenario |
 | FR-040, NFR-007 | `lab-up` from nothing, `lab-down`, then `docker ps -a`, `docker volume ls`, `docker network ls` show nothing from the lab | Lab |
@@ -53,7 +53,7 @@ Each `check.sh` reads the cluster and Prometheus, and exits 0 only when every li
 
 | Scenario | Asserts |
 |---|---|
-| `faulty-release` | An AnalysisRun has phase `Failed` with `canary-error-ratio` failing; Rollout `status.abort == true`; every running `ecom` pod has the 1.0.0 image digest; stable 5xx ratio after the abort is below 0.01; after the revert (gitops) or the reset (local) the Rollout is `Healthy` on 1.0.0 |
+| `faulty-release` | An AnalysisRun has phase `Failed` with `canary-error-ratio` failing; Rollout `status.abort == true`; every running `ecom` pod has the stable digest (1.0.1); stable 5xx ratio after the abort is below 0.01; after the revert (gitops) or the mirror reset (local) the Rollout is `Healthy` on the stable digest |
 | `failing-health` | No canary pod was ever ready (`kube_pod_status_ready` from kube-state-metrics); canary request count is 0; the abort reason is the progress deadline; stable 5xx ratio is unchanged |
 | `unsafe-migration` | Live schema is 17 after the sync; stable pods' 5xx ratio rose above 0.5 after the migration Job; `service-error-ratio` failed; after the roll-forward, every pod runs the variant and the 5xx ratio is below 0.01; `compat-check` against 1.0.0 says incompatible |
 | `expand-contract` | No measurement of `service-error-ratio` failed during either rollout; the rollback to 1.0.0 after expand completed healthy; `compat-check` refuses 1.0.0 after contract and accepts `cicd-expand` |

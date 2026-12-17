@@ -48,9 +48,9 @@ The check is only as good as the `breaks-below` declarations. An undeclared cont
 No migrations, so this is a plain app rollback.
 
 1. Confirm the abort: the Rollout is `Degraded` and the AnalysisRun shows `canary-error-ratio` failing.
-2. Confirm containment: stable error ratio is back at baseline, and every serving pod runs the 1.0.0 digest.
-3. Run `make compat-check` against 1.0.0. It is compatible (live schema 16).
-4. Merge the revert PR. Argo CD syncs, the PreSync migration applies nothing, and the canary of 1.0.0 passes and is promoted.
+2. Confirm containment: stable error ratio is back at baseline, and every serving pod runs the stable digest (1.0.1).
+3. Run `make compat-check` against 1.0.1 (milestone 9). It is compatible (live schema 16).
+4. Merge the revert PR. Argo CD syncs, the PreSync migration applies nothing, and the Rollout returns to the stable ReplicaSet at once, without a canary: 11 s from sync to `Healthy` in the [gitops run](RESULTS.md#through-the-real-pipeline-gitops-run).
 5. Export the evidence, then write the postmortem: the cause is the data-dependent bug; the action item is a test with realistic catalog data (a recommendation for Ecom-Base).
 
 ### Failing health checks (configuration)

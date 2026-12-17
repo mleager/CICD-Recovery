@@ -42,6 +42,12 @@ Milestone 2 showed that a variant can't branch from `base-v1.0.0`. GitHub runs a
 
 **Changed:** variants branch from Ecom-Base `main` once it contains the workflow. Its application code is still that of 1.0.0, so variants keep version 1.0.0. The exact fault is the diff against the variant's branch point on `main`; a diff against `base-v1.0.0` also shows the delivery changes made since.
 
+## Update (2026-12-17): variants branch from the base release
+
+**Changed:** a variant branches from the latest `base-v*` tag, now `base-v1.0.1`, rather than `main`. `main` gains changes that aren't releases (the `ci` workflow, test fixes), and branching from the release keeps `git diff base-v1.0.1 cicd-errors-v1.0.0` to the fault alone. The tag contains `release.yml`, so the release workflow still runs. The variant keeps version 1.0.0, its own first release.
+
+**Learned:** the unchanged suite pins response shapes: an integration test decodes product detail strictly and a frontend test pins its OpenAPI schema. A fault must keep every response the same apart from its failure, or the variant's release fails ([RESULTS.md](../RESULTS.md#milestone-6-faulty-release)).
+
 ## Risks
 
 - Variant migrations, numbered 17 and up, must never be merged into the Ecom-Base mainline. Mitigation: variants live on `variant/*` branches that are never merged, and the lab database is reset between scenarios.

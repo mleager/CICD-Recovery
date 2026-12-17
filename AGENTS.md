@@ -10,6 +10,7 @@ Project 2 of the Commerce Reliability Lab: the delivery pipeline for the Ecom-Ba
 | One check | `make lint`, `make render`, `make policy`, `make analysis-queries` |
 | Create or update the lab, delete it | `make lab-up`, `make lab-down` |
 | Check an image before promotion | `make promote-verify REPOSITORY=ecom-base VERSION=… DIGEST=sha256:…` |
+| Run a scenario end to end, with its checks and evidence | `make scenario-run SCENARIO=faulty-release` |
 
 Tools run from images pinned in `versions.env`; only Docker and kind are installed locally ([Tools](docs/TECHNICAL_DESIGN.md#tools)). A new tool, chart or image goes into `versions.env` with its version, release date and digest or checksum.
 
