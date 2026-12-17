@@ -155,3 +155,40 @@ Ecom-Base `base-v1.0.1` (Go 1.27.5 and `x/net` 0.64.0, adopted early as security
 The analysis took 17 measurements of each of the six metrics, all successful: no 5xx on the canary or the service, canary p95 4.80–4.84 ms, latency ratio 0.096–0.097, canary traffic 780–1,895 requests per window. These are inside the calibrated ranges from milestone 4.
 
 The one manual step besides the two approvals is **Approve workflows to run** on the PR, as ADR-0005 expects for a PR opened with `GITHUB_TOKEN`.
+
+## Milestone 6: faulty release
+
+The `cicd-errors` variant (FR-041) was published by Ecom-Base's release workflow from `variant/cicd-errors`, which branches from `base-v1.0.1`: [run 50139259817](https://github.com/mleager/Ecom-Base/actions/runs/50139259817) passed the unchanged test suite (`go`, `integration --race`, `frontend`) and published `ghcr.io/mleager/ecom-cicd-errors:1.0.0@sha256:86c96d97…`. `make promote-verify` passed all six checks on it: the fault is in runtime behaviour, so only the canary can catch it.
+
+**The fault.** Product detail re-checks the stored description before serving it, through a 512-byte buffer, and returns 500 when the description doesn't fit. 8 of the lab's 42 visible products have one (1,176–1,339 bytes); no Ecom-Base test or fixture reaches the branch. The response is unchanged: the first design added a `summary` field, but the unchanged suite pins the product-detail shape (an integration test decodes it strictly, a frontend test pins its schema), so that version failed.
+
+### Three runs (FR-045, NFR-004, NFR-005)
+
+Each run: `make scenario-run SCENARIO=faulty-release`, on 2026-12-17 (UTC). Evidence in [`evidence/`](../evidence/).
+
+| Run | Mode | `canary-error-ratio` (both failed) | Detection | Canary share before the abort | Checks |
+|---|---|---|---|---|---|
+| [20:20:49](../evidence/20261217T202049Z-faulty-release/summary.md) | local | 0.082, 0.095 | 90 s | 19.4% | 6 of 6 |
+| [20:26:31](../evidence/20261217T202631Z-faulty-release/summary.md) | local | 0.099, 0.094 | 90 s | 18.5% | 6 of 6 |
+| [20:32:26](../evidence/20261217T203226Z-faulty-release/summary.md) | gitops | 0.083, 0.096 | 90 s | 21.5% | 6 of 6 |
+
+- **Detection (NFR-004, ≤ 5 min):** 90 s from the first ready canary pod to the abort in every run: the 1-minute initial delay, then two failed measurements 30 s apart (`failureLimit: 1`).
+- **Limited impact (NFR-005, about 20%):** 18.5–21.5% of requests reached the canary before the abort. One pod of five is 20%; Kubernetes balances connections, not requests, so the share varies a little.
+- **Containment:** after every abort, all running pods were on 1.0.1 and the stable 5xx ratio was 0 over the next 91 s.
+- **Service-wide guard:** `service-error-ratio` reached 0.008–0.015 while the canary failed, below its 0.02 limit. The canary's errors alone come close to it, so a faulty release with a higher error rate would trip the service guard too; either aborts.
+
+### Through the real pipeline (gitops run)
+
+| Time (UTC) | Event |
+|---|---|
+| 20:36:11 | [promote run 50151839701](https://github.com/mleager/CICD-Recovery/actions/runs/50151839701) started; `verify` passed in 30 s |
+| 20:37:28 | `production` approved; `open-pr` opened [PR 11](https://github.com/mleager/CICD-Recovery/pull/11) |
+| 20:38:46 | PR 11 merged (`de6d0bd`) after its `ci` run passed |
+| 20:39:31 – 20:39:40 | Argo CD synced `de6d0bd` |
+| 20:39:43 | First canary pod ready |
+| 20:40:43, 20:41:13 | `canary-error-ratio` failed (0.083, 0.096); the Rollout aborted |
+| 20:43:17 | Containment checked: 4 of 4 passed |
+| 20:50:45 | Revert [PR 12](https://github.com/mleager/CICD-Recovery/pull/12) merged (`24d5d8b`), opened by hand; milestone 8 automates it |
+| 20:52:31 – 20:52:42 | Argo CD synced the revert; Healthy on 1.0.1 at once, since 1.0.1 was still the stable ReplicaSet |
+
+Until the revert merged, `main` named the bad digest and the Application stayed `Degraded` while stable pods served every request. The revert took 12 minutes because it waited for a person; the automatic revert PR (milestone 8) shortens that.

@@ -37,7 +37,7 @@ Makefile
 | `lab-up` | Check prerequisites ([Docker and kind](#tools)), create the cluster, install the platform and data, deploy the app through Argo CD, seed the catalog, start traffic, wait for `Healthy`. Idempotent. `LAB_MODE=local` (the default) deploys the commit checked out here, so a rerun also undoes changes made only in the mirror; `LAB_MODE=gitops` deploys `main` from GitHub |
 | `lab-down` | `kind delete cluster` and delete its kubeconfig, then confirm that no container, volume or network is left (NFR-007). The tool images and downloaded charts are kept; the cluster's own images are downloaded again by the next `lab-up` |
 | `test` | The same checks as the `ci` workflow, run locally |
-| `scenario-run SCENARIO=<name>` | Reset the database, stage the scenario, wait for the outcome, run its `check.sh`, export the evidence. A non-zero exit means the expected outcome didn't happen |
+| `scenario-run SCENARIO=<name>` | Reseed the catalog, stage the scenario, follow the rollout to its outcome (saving the canary's logs), run `check.sh contained`, recover, run `check.sh recovered`, export the evidence. The lab's mode is read from the Application. A non-zero exit means the expected outcome didn't happen. Scenarios with migrations add a database reset (milestone 9) |
 | `lab-reset-db` | Restore the baseline database ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#lab-database-reset)) |
 | `compat-check TARGET=<repo>@<digest>` | The rollback compatibility check |
 | `evidence SCENARIO=<name>` | Export evidence for the current state without running anything |
