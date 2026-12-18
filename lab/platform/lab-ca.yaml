@@ -31,3 +31,23 @@ metadata:
 spec:
   ca:
     secretName: lab-ca
+---
+# A second, unrelated root that nothing in the lab uses. The failing-health
+# scenario points the API's CA bundle at it (lab-untrusted-ca), so the API
+# can't verify PostgreSQL and its readiness fails. It issues nothing.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: lab-untrusted-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: Untrusted CA for the failing-health scenario
+  secretName: lab-untrusted-ca
+  duration: 8760h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: selfsigned
+    kind: ClusterIssuer
