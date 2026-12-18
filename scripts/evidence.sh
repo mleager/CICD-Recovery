@@ -68,7 +68,7 @@ elif [[ -n $abort_at && -n $created_at ]]; then
 fi
 if [[ -n $abort_at && -n $canary_hash ]]; then
   window=$(($(seconds "$abort_at") - $(seconds "$(field staged_at)")))
-  share=$(prom_value "sum(increase($(count ", rollouts_pod_template_hash=\"$canary_hash\"")[${window}s])) / sum(increase($(count)[${window}s]))" "$(seconds "$abort_at")")
+  share=$(prom_value "(sum(increase($(count ", rollouts_pod_template_hash=\"$canary_hash\"")[${window}s])) or vector(0)) / sum(increase($(count)[${window}s]))" "$(seconds "$abort_at")")
   if [[ -n $share ]]; then
     nfr005=$(jq -rn --argjson s "$share" --arg w "$window" \
       '"\($s * 1000 | round / 10)% of requests between staging and the abort (\($w) s) went to the canary: \(if $s <= 0.22 then "met" else "NOT met" end) (about 20%)"')
