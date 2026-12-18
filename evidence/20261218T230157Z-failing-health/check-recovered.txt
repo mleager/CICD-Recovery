@@ -1,0 +1,2 @@
+PASS  the Rollout is Healthy on the stable template 7c94ff854b
+PASS  every running ecom pod is on the stable template

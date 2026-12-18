@@ -26,4 +26,4 @@ About 8 minutes in local mode, most of it the deadline. In gitops mode (`LAB_MOD
 | `contained` | kube-state-metrics saw the canary's pods and none was ever ready; the canary served 0 requests; the Rollout aborted at its progress deadline; no AnalysisRun of the canary failed; every running pod is on the stable template; the stable 5xx ratio since the change is below 0.01 |
 | `recovered` | The Rollout is `Healthy` on the stable template, and every running pod is on it |
 
-The evidence goes to `evidence/<timestamp>-failing-health/`.
+The evidence goes to `evidence/<timestamp>-failing-health/`. Results: [RESULTS.md](../../docs/RESULTS.md#milestone-7-failing-health-checks).

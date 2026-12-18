@@ -55,11 +55,13 @@ No migrations, so this is a plain app rollback.
 
 ### Failing health checks (configuration)
 
-The bad change is in the values only, so this is a plain app rollback.
+The bad change is in the values only, so this is a plain app rollback. Scenario: `scenarios/failing-health` (a wrong database CA).
 
-1. The canary pods show `live` 200 and `ready` 503. Their logs or a `/health/ready` probe point at the database TLS check.
-2. The progress deadline aborts the rollout. The canary never received traffic, so stable error ratio is unchanged.
-3. Merge the revert PR.
+1. The canary pod is `Running` with no restarts but never ready: its events show `Readiness probe failed: HTTP probe failed with statuscode: 503`. The API doesn't say why (`/health/ready` returns only "Service is not ready"), but readiness checks only PostgreSQL, so look at what the change did to the database connection: here, the CA.
+2. The progress deadline aborts the rollout 300 s after the canary pod is created ("ReplicaSet … has timed out progressing"). The canary never received traffic, so the stable error ratio is unchanged; no analysis runs.
+3. Merge the revert PR. The Rollout returns to the stable ReplicaSet at once: 1 s from sync to `Healthy` in the [gitops run](RESULTS.md#milestone-7-failing-health-checks).
+
+This works because the broken dependency is one readiness rightly checks. Readiness should not check mail: a mail provider's outage would take every pod out of the Service. A mail-only misconfiguration would need a send-failure metric instead.
 
 ### Unsafe migration
 
