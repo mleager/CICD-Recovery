@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
 # scenario.sh NAME runs scenarios/NAME (TECHNICAL_DESIGN.md, Commands):
-# reseed the catalog, stage the release, follow the rollout to its outcome,
+# reseed the catalog, stage the change, follow the rollout to its outcome,
 # check it, recover, check again, export the evidence. A non-zero exit means the
 # expected outcome didn't happen.
 #
 # The lab's mode decides how the release reaches Argo CD:
 #   local   a commit on top of the deployed one goes to the in-cluster mirror,
 #           and recovery puts the deployed commit back.
-#   gitops  you run promote, approve it and merge its PR; recovery is your
-#           revert PR. The script waits for both.
+#   gitops  you merge the change's PR (an image goes through promote); recovery
+#           is your revert PR. The script waits for both.
 #
-# scenarios/NAME/run.sh is sourced and sets TARGET_REPOSITORY, TARGET_VERSION,
-# TARGET_DIGEST and EXPECTED_OUTCOME (aborted or promoted). check.sh is called
-# with "contained" after the outcome and "recovered" after recovery.
+# scenarios/NAME/run.sh is sourced and sets EXPECTED_OUTCOME (aborted or
+# promoted) and the change, one of:
+#   an image          TARGET_REPOSITORY, TARGET_VERSION, TARGET_DIGEST
+#   a configuration   CONFIG_KEY, CONFIG_VALUE: one config.* value in the
+#                     production values (FR-014)
+# The rollout is followed by its pod-template hash, so both work the same way.
+# check.sh is called with "contained" after the outcome and "recovered" after
+# recovery.
 # State, snapshots and canary logs go to .cache/scenario/NAME/.
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
@@ -21,12 +26,18 @@ load_versions
 name=${1:-}
 dir=$ROOT/scenarios/$name
 [[ $name =~ ^[a-z0-9-]+$ && -f $dir/run.sh ]] || fail "usage: scenario.sh <name>, one of: $(find "$ROOT/scenarios" -mindepth 2 -maxdepth 2 -name run.sh -printf '%h\n' | xargs -n1 basename | sort | xargs)"
-TARGET_REPOSITORY='' TARGET_VERSION='' TARGET_DIGEST='' EXPECTED_OUTCOME=''
+TARGET_REPOSITORY='' TARGET_VERSION='' TARGET_DIGEST='' CONFIG_KEY='' CONFIG_VALUE='' EXPECTED_OUTCOME=''
 # shellcheck source=/dev/null
 source "$dir/run.sh"
-[[ $TARGET_REPOSITORY =~ ^ghcr\.io/mleager/ecom-[a-z0-9-]+$ && $TARGET_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ \
-  && $TARGET_DIGEST =~ ^sha256:[0-9a-f]{64}$ && $EXPECTED_OUTCOME =~ ^(aborted|promoted)$ ]] \
-  || fail "$dir/run.sh must set TARGET_REPOSITORY, TARGET_VERSION, TARGET_DIGEST and EXPECTED_OUTCOME"
+if [[ -n $TARGET_REPOSITORY && -z $CONFIG_KEY && $TARGET_REPOSITORY =~ ^ghcr\.io/mleager/ecom-[a-z0-9-]+$
+  && $TARGET_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $TARGET_DIGEST =~ ^sha256:[0-9a-f]{64}$ ]]; then
+  kind=image change="${TARGET_REPOSITORY##*/} $TARGET_VERSION"
+elif [[ -z $TARGET_REPOSITORY && $CONFIG_KEY =~ ^[a-zA-Z]+$ && $CONFIG_VALUE =~ ^[a-z0-9.-]+$ ]]; then
+  kind=config change="config.$CONFIG_KEY: $CONFIG_VALUE"
+else
+  fail "$dir/run.sh must set TARGET_REPOSITORY, TARGET_VERSION and TARGET_DIGEST, or CONFIG_KEY and CONFIG_VALUE"
+fi
+[[ $EXPECTED_OUTCOME =~ ^(aborted|promoted)$ ]] || fail "$dir/run.sh must set EXPECTED_OUTCOME to aborted or promoted"
 target_variant=${TARGET_REPOSITORY##*/ecom-}
 
 # How long the stable pods are watched after an abort before "contained" is
@@ -40,6 +51,7 @@ rollout_json() { lab_kubectl get rollout ecom --namespace ecom --output json </d
 # The digest the Rollout's pod template runs.
 template_digest() { jq -r '[.spec.template.spec.containers[].image | select(startswith("ghcr.io/mleager/ecom-"))][0] | split("@")[1]' <<<"$1"; }
 # record KEY VALUE adds a field to state.json.
+field() { jq -r ".$1 // empty" "$state/state.json"; }
 record() { jq --arg k "$1" --arg v "$2" '.[$k] = $v' "$state/state.json" >"$state/state.tmp" && mv "$state/state.tmp" "$state/state.json"; }
 
 # snapshot LABEL saves the objects check.sh and evidence.sh read.
@@ -67,17 +79,25 @@ save_canary_logs() {
   done
 }
 
-# note_canary records the canary's pod-template hash and when its first pod
-# became ready (NFR-004 counts from there).
+# note_canary records the canary's pod-template hash, when its first pod was
+# created and when its first pod became ready (NFR-004 counts from there), and
+# prints how many pods it has.
 note_canary() {
-  local hash ready
+  local hash pods at
   hash=$(jq -r 'select(.status.currentPodHash != .status.stableRS and .status.abort != true) | .status.currentPodHash // empty' <<<"$1")
   [[ -n $hash ]] || return 0
-  [[ $(jq -r '.canary_hash // empty' "$state/state.json") == "$hash" ]] || record canary_hash "$hash"
-  [[ -z $(jq -r '.canary_ready_at // empty' "$state/state.json") ]] || return 0
-  ready=$(lab_kubectl get pods --namespace ecom --selector "rollouts-pod-template-hash=$hash" --output json </dev/null \
-    | jq -r '[.items[].status.conditions[]? | select(.type == "Ready" and .status == "True") | .lastTransitionTime] | sort | first // empty')
-  [[ -z $ready ]] || record canary_ready_at "$ready"
+  [[ $(field canary_hash) == "$hash" ]] || record canary_hash "$hash"
+  pods=$(lab_kubectl get pods --namespace ecom --selector "rollouts-pod-template-hash=$hash" --output json </dev/null)
+  progress=$(jq -r --argjson n "$(jq .spec.replicas <<<"$1")" '[.items[] | select(.metadata.deletionTimestamp == null)]
+    | "the canary has \(length) of \($n) pods, \([.[] | select(any(.status.conditions[]?; .type == "Ready" and .status == "True"))] | length) ready"' <<<"$pods")
+  if [[ -z $(field canary_created_at) ]]; then
+    at=$(jq -r '[.items[].metadata.creationTimestamp] | sort | first // empty' <<<"$pods")
+    [[ -z $at ]] || record canary_created_at "$at"
+  fi
+  if [[ -z $(field canary_ready_at) ]]; then
+    at=$(jq -r '[.items[].status.conditions[]? | select(.type == "Ready" and .status == "True") | .lastTransitionTime] | sort | first // empty' <<<"$pods")
+    [[ -z $at ]] || record canary_ready_at "$at"
+  fi
 }
 
 # reseed runs the catalog seed again, so the lab data the scenario counts on is
@@ -94,14 +114,19 @@ reseed() {
     || fail 'the seed job did not complete: make rollout is no help here, see kubectl logs job/seed -n lab'
 }
 
-# stage_local commits the target image on top of the deployed commit, in a
-# temporary worktree, and makes it the mirror's main. The branch checked out
-# here is not touched.
-stage_local() {
-  local tree=$ROOT/.cache/scenario-worktree commit
-  git -C "$ROOT" worktree remove --force "$tree" 2>/dev/null || rm -rf "$tree"
-  git -C "$ROOT" worktree add --quiet --detach "$tree" "$base_revision"
-  # The same edit as promote-pr.sh: the four image.* lines, nothing else.
+# edit_values FILE makes the change in a copy of the production values: for an
+# image the same edit as promote-pr.sh (the four image.* lines), for a
+# configuration the one config.* line. Nothing else changes.
+edit_values() {
+  if [[ $kind == config ]]; then
+    awk -v key="$CONFIG_KEY" -v value="$CONFIG_VALUE" '
+      /^[^ #]/ { in_config = ($0 == "config:") }
+      in_config && index($0, "  " key ":") == 1 { $0 = "  " key ": " value; n++ }
+      { print }
+      END { exit n != 1 }' "$1" >"$1.new" || fail "could not find config.$CONFIG_KEY in $values"
+    mv "$1.new" "$1"
+    return
+  fi
   awk -v repository="$TARGET_REPOSITORY" -v version="$TARGET_VERSION" -v digest="$TARGET_DIGEST" -v variant="$target_variant" '
     /^[^ #]/ { in_image = ($0 == "image:") }
     in_image && /^  repository: / { $0 = "  repository: " repository; n++ }
@@ -109,22 +134,33 @@ stage_local() {
     in_image && /^  digest: / { $0 = "  digest: " digest; n++ }
     in_image && /^  variant: / { $0 = "  variant: " variant; n++ }
     { print }
-    END { exit n != 4 }' "$tree/$values" >"$tree/$values.new" || fail "could not find the four image.* lines in $values"
-  mv "$tree/$values.new" "$tree/$values"
+    END { exit n != 4 }' "$1" >"$1.new" || fail "could not find the four image.* lines in $values"
+  mv "$1.new" "$1"
+}
+
+# stage_local commits the change on top of the deployed commit, in a temporary
+# worktree, and makes it the mirror's main. The branch checked out here is not
+# touched.
+stage_local() {
+  local tree=$ROOT/.cache/scenario-worktree commit
+  git -C "$ROOT" worktree remove --force "$tree" 2>/dev/null || rm -rf "$tree"
+  git -C "$ROOT" worktree add --quiet --detach "$tree" "$base_revision"
+  edit_values "$tree/$values"
   git -C "$tree" -c user.name='lab scenario' -c user.email='scenario@lab.invalid' \
-    commit --quiet --all --message "scenario $name: deploy ${TARGET_REPOSITORY##*/} $TARGET_VERSION"
+    commit --quiet --all --message "scenario $name: $change"
   commit=$(git -C "$tree" rev-parse HEAD)
   mirror_commit "$commit"
   git -C "$ROOT" worktree remove --force "$tree"
   record staged_revision "$commit"
-  info "staged ${commit:0:7} on the mirror: ${TARGET_REPOSITORY##*/} $TARGET_VERSION"
+  info "staged ${commit:0:7} on the mirror: $change"
 }
 
-# wait_for_digest DIGEST SECONDS waits until the Rollout's template runs DIGEST.
-wait_for_digest() {
+# wait_for_template TEST SECONDS waits until the Rollout's pod-template hash is
+# (TEST "==") or is no longer (TEST "!=") the stable one.
+wait_for_template() {
   local deadline=$((SECONDS + $2))
   while ((SECONDS < deadline)); do
-    [[ $(template_digest "$(rollout_json)") == "$1" ]] && return 0
+    [[ $(rollout_json | jq -r --arg h "$stable_hash" ".status.currentPodHash $1 \$h") == true ]] && return 0
     sleep 5
   done
   return 1
@@ -133,20 +169,18 @@ wait_for_digest() {
 # follow watches the rollout until it aborts, is promoted or pauses, saving the
 # canary's logs on the way, and prints the outcome.
 follow() {
-  local deadline=$((SECONDS + 1200)) rollout outcome='' step='' now_step
+  local deadline=$((SECONDS + 1200)) rollout outcome='' last='' progress
   while ((SECONDS < deadline)); do
     rollout=$(rollout_json)
     save_canary_logs "$rollout"
+    progress=''
     note_canary "$rollout"
-    now_step=$(jq -r 'select(.status.abort != true and .status.currentPodHash != .status.stableRS)
-      | "the canary has \(.status.updatedReplicas // 0) of \(.spec.replicas) pods"' <<<"$rollout")
-    [[ -z $now_step || $now_step == "$step" ]] || info "$now_step"
-    step=$now_step
-    outcome=$(jq -r --arg d "$TARGET_DIGEST" '
+    [[ -z $progress || $progress == "$last" ]] || info "$progress"
+    last=$progress
+    outcome=$(jq -r --arg h "$stable_hash" '
       if .status.abort == true then "aborted"
       elif any(.status.pauseConditions[]?; .reason == "InconclusiveAnalysisRun") then "inconclusive"
-      elif .status.phase == "Healthy" and .status.stableRS == .status.currentPodHash
-        and ([.spec.template.spec.containers[].image | select(endswith($d))] | length) > 0 then "promoted"
+      elif .status.phase == "Healthy" and .status.stableRS == .status.currentPodHash and .status.currentPodHash != $h then "promoted"
       else "" end' <<<"$rollout")
     [[ -z $outcome ]] || break
     sleep 5
@@ -166,34 +200,43 @@ if [[ $mode == local && $base_revision != "$(git -C "$ROOT" rev-parse HEAD)" ]];
 fi
 rollout=$(rollout_json)
 base_digest=$(template_digest "$rollout")
+stable_hash=$(jq -r .status.stableRS <<<"$rollout")
 [[ $(jq -r '.status.phase' <<<"$rollout") == Healthy ]] || fail 'the Rollout is not Healthy'
-[[ $base_digest != "$TARGET_DIGEST" ]] || fail "the lab already runs $TARGET_DIGEST"
+if [[ $kind == image ]]; then
+  [[ $base_digest != "$TARGET_DIGEST" ]] || fail "the lab already runs $TARGET_DIGEST"
+elif deployed=$(git -C "$ROOT" show "$base_revision:$values" 2>/dev/null); then
+  ! grep -qxF "  $CONFIG_KEY: $CONFIG_VALUE" <<<"$deployed" || fail "the deployed values already set $change"
+fi
 
 rm -rf "$state"
 mkdir -p "$state/raw"
-jq -n --arg n "$name" --arg m "$mode" --arg r "$base_revision" --arg b "$base_digest" \
-  --arg tr "$TARGET_REPOSITORY" --arg tv "$TARGET_VERSION" --arg td "$TARGET_DIGEST" --arg e "$EXPECTED_OUTCOME" --arg t "$(now)" \
-  --arg sh "$(jq -r .status.stableRS <<<"$rollout")" \
-  '{scenario: $n, mode: $m, base_revision: $r, base_digest: $b, stable_hash: $sh, target_repository: $tr, target_version: $tv,
-    target_digest: $td, expected_outcome: $e, started_at: $t}' >"$state/state.json"
+jq -n --arg n "$name" --arg m "$mode" --arg r "$base_revision" --arg b "$base_digest" --arg sh "$stable_hash" \
+  --arg k "$kind" --arg c "$change" --arg tr "$TARGET_REPOSITORY" --arg tv "$TARGET_VERSION" --arg td "$TARGET_DIGEST" \
+  --arg ck "$CONFIG_KEY" --arg cv "$CONFIG_VALUE" --arg e "$EXPECTED_OUTCOME" --arg t "$(now)" \
+  '{scenario: $n, mode: $m, base_revision: $r, base_digest: $b, stable_hash: $sh, kind: $k, change: $c}
+    + if $k == "image" then {target_repository: $tr, target_version: $tv, target_digest: $td} else {config_key: $ck, config_value: $cv} end
+    + {expected_outcome: $e, started_at: $t}' >"$state/state.json"
 info "scenario $name in $mode mode; stable runs $base_digest"
 
 # --- Stage -------------------------------------------------------------------
 reseed
 if [[ $mode == local ]]; then
   stage_local
-else
+elif [[ $kind == image ]]; then
   info "Run promote on GitHub with repository=${TARGET_REPOSITORY##*/} version=$TARGET_VERSION digest=$TARGET_DIGEST,"
   info 'approve production, approve the PR'\''s ci run, and merge it. Waiting up to 60 minutes.'
+else
+  info "Open a PR that sets $change in $values, let ci pass, and merge it. Waiting up to 60 minutes."
 fi
-wait_for_digest "$TARGET_DIGEST" "$([[ $mode == local ]] && echo 300 || echo 3600)" \
-  || fail 'the release never reached the Rollout'
+wait_for_template '!=' "$([[ $mode == local ]] && echo 300 || echo 3600)" \
+  || fail 'the change never reached the Rollout'
 record staged_at "$(now)"
 
 # --- Outcome -----------------------------------------------------------------
 outcome=$(follow)
 record outcome "$outcome"
 record outcome_at "$(now)"
+record abort_message "$(rollout_json | jq -r 'select(.status.abort == true) | .status.message // empty')"
 snapshot outcome
 info "outcome: $outcome (expected $EXPECTED_OUTCOME)"
 status=0
@@ -214,13 +257,13 @@ if [[ $outcome != promoted ]]; then
     mirror_commit "$base_revision"
     wait_for_app "$base_revision" 900
   else
-    info 'Recover with a revert PR of the promotion merge, and merge it. Waiting up to 60 minutes.'
-    wait_for_digest "$base_digest" 3600 || fail 'the revert never reached the Rollout'
+    info 'Recover with a revert PR of the merged change, and merge it. Waiting up to 60 minutes.'
+    wait_for_template '==' 3600 || fail 'the revert never reached the Rollout'
   fi
-  # Healthy on the stable release again.
+  # Healthy on the stable pod template again.
   deadline=$((SECONDS + 600))
-  until [[ $(rollout_json | jq -r --arg d "$base_digest" '.status.phase == "Healthy" and .status.stableRS == .status.currentPodHash
-    and ([.spec.template.spec.containers[].image | select(endswith($d))] | length) > 0') == true ]]; do
+  until [[ $(rollout_json | jq -r --arg h "$stable_hash" '.status.phase == "Healthy" and .status.stableRS == $h
+    and .status.currentPodHash == $h') == true ]]; do
     ((SECONDS < deadline)) || fail 'the Rollout did not become Healthy on the stable release'
     sleep 5
   done

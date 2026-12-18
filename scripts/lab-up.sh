@@ -104,9 +104,9 @@ show_unready() {
 install_ca() {
   local namespace
   lab_kubectl apply -f lab/platform/lab-ca.yaml >/dev/null </dev/null
-  if ! lab_kubectl wait --for=condition=Ready certificate/lab-ca --namespace cert-manager --timeout=120s >/dev/null </dev/null \
+  if ! lab_kubectl wait --for=condition=Ready certificate/lab-ca certificate/lab-untrusted-ca --namespace cert-manager --timeout=120s >/dev/null </dev/null \
     || ! lab_kubectl wait --for=condition=Ready clusterissuer/lab-ca --timeout=60s >/dev/null </dev/null; then
-    lab_kubectl describe certificate/lab-ca --namespace cert-manager >&2 </dev/null || true
+    lab_kubectl describe certificate/lab-ca certificate/lab-untrusted-ca --namespace cert-manager >&2 </dev/null || true
     fail 'the lab CA did not become ready'
   fi
   # Clients verify with the certificate only; the key stays in cert-manager.
@@ -116,6 +116,12 @@ install_ca() {
           metadata: {name: "lab-ca-bundle", namespace: $ns}, data: {"ca.crt": (.data["tls.crt"] | @base64d)}}' \
       | lab_kubectl apply -f - >/dev/null
   done
+  # The failing-health scenario's wrong CA: a valid certificate the database
+  # wasn't issued by.
+  lab_kubectl get secret lab-untrusted-ca --namespace cert-manager --output json </dev/null \
+    | jq '{apiVersion: "v1", kind: "ConfigMap",
+        metadata: {name: "lab-untrusted-ca", namespace: "ecom"}, data: {"ca.crt": (.data["tls.crt"] | @base64d)}}' \
+    | lab_kubectl apply -f - >/dev/null
   info 'the lab CA is ready'
 }
 

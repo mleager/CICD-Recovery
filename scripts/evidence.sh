@@ -2,8 +2,8 @@
 # evidence.sh NAME exports a scenario run to evidence/<UTC timestamp>-NAME/
 # (FR-030, FR-031; TECHNICAL_DESIGN.md, Evidence export). It reads what
 # scripts/scenario.sh saved in .cache/scenario/NAME/, plus events and
-# Prometheus, so run it before the cluster goes. It computes NFR-004 and NFR-005
-# and fails when a generated secret appears anywhere in the bundle (SEC-005).
+# Prometheus, so run it before the cluster goes. It records why the rollout
+# aborted, computes NFR-004 and NFR-005, and fails when a generated secret appears anywhere in the bundle (SEC-005).
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 load_versions
@@ -53,16 +53,22 @@ five=', http_response_status_class="5xx"'
 }
 
 # --- Targets -----------------------------------------------------------------
-canary_hash=$(field canary_hash) ready_at=$(field canary_ready_at)
+canary_hash=$(field canary_hash) ready_at=$(field canary_ready_at) created_at=$(field canary_created_at)
 abort_at=$(jq -r '[.items[0].status.conditions[]? | select(.reason == "RolloutAborted") | .lastTransitionTime][0] // empty' "$state/outcome-rollout.json")
-nfr004='not measured' nfr005='not measured'
+nfr004='not measured' nfr005='not measured' abort='did not abort'
+if [[ -n $abort_at ]]; then
+  abort="$abort_at: $(field abort_message)"
+  [[ -z $created_at ]] || abort+=" ($(($(seconds "$abort_at") - $(seconds "$created_at"))) s after the first canary pod was created)"
+fi
 if [[ -n $abort_at && -n $ready_at ]]; then
   detect=$(($(seconds "$abort_at") - $(seconds "$ready_at")))
   nfr004="$detect s from the first ready canary pod ($ready_at) to the abort ($abort_at): $( ((detect <= 300)) && echo met || echo 'NOT met' ) (≤ 300 s)"
+elif [[ -n $abort_at && -n $created_at ]]; then
+  nfr004='does not apply: no canary pod became ready, so analysis never ran'
 fi
 if [[ -n $abort_at && -n $canary_hash ]]; then
   window=$(($(seconds "$abort_at") - $(seconds "$(field staged_at)")))
-  share=$(prom_value "sum(increase($(count ", rollouts_pod_template_hash=\"$canary_hash\"")[${window}s])) / sum(increase($(count)[${window}s]))" "$(seconds "$abort_at")")
+  share=$(prom_value "(sum(increase($(count ", rollouts_pod_template_hash=\"$canary_hash\"")[${window}s])) or vector(0)) / sum(increase($(count)[${window}s]))" "$(seconds "$abort_at")")
   if [[ -n $share ]]; then
     nfr005=$(jq -rn --argjson s "$share" --arg w "$window" \
       '"\($s * 1000 | round / 10)% of requests between staging and the abort (\($w) s) went to the canary: \(if $s <= 0.22 then "met" else "NOT met" end) (about 20%)"')
@@ -72,7 +78,8 @@ fi
 # --- Timeline ----------------------------------------------------------------
 {
   jq -r '"\(.started_at)\tscenario started (\(.mode) mode)",
-    "\(.staged_at)\tthe Rollout runs \(.target_repository | split("/") | last) \(.target_version)",
+    "\(.staged_at)\tchange seen on the Rollout: \(.change)",
+    (.canary_created_at // empty | "\(.)\tfirst canary pod created"),
     (.canary_ready_at // empty | "\(.)\tfirst canary pod ready"),
     "\(.outcome_at)\toutcome seen: \(.outcome)",
     "\(.contained_at)\tcontainment checked",
@@ -83,18 +90,21 @@ fi
     | "\(.finishedAt)\tanalysis \($m.name): \(.phase) (\(.value))"' "$state/outcome-analysisrun.json"
   [[ -z $abort_at ]] || printf '%s\tthe Rollout aborted\n' "$abort_at"
   jq -r '.[] | select(.reason == "SuccessfulCreate" and (.object | startswith("Job/"))) | "\(.time)\t\(.object): \(.message)"' "$out/events.json"
+  jq -r '.[] | select(.object == "Rollout/ecom" and .type == "Warning") | "\(.time)\tRollout \(.reason): \(.message)"' "$out/events.json"
 } | awk -F'\t' -v from="$(date -u -d "@$start" +%FT%TZ)" '$1 >= from' | sort | uniq \
   | awk -F'\t' 'BEGIN { print "| Time (UTC) | Event |"; print "|---|---|" } { printf "| %s | %s |\n", $1, $2 }' >"$out/timeline.md"
 
 # --- Summary -----------------------------------------------------------------
 {
   printf '# Scenario %s\n\n' "$name"
-  jq -r --arg o "$(field outcome)" '"| | |\n|---|---|",
+  jq -r --arg o "$(field outcome)" --arg abort "$abort" '"| | |\n|---|---|",
     "| Mode | `\(.mode)` |",
     "| Stable release | `\(.base_digest)`, commit `\(.base_revision[0:12])` |",
-    "| Released | `\(.target_repository):\(.target_version)@\(.target_digest)` |",
-    "| Staged commit | `\(.staged_revision // "the merged promotion PR" | .[0:12])` |",
+    if .kind == "config" then "| Change | `\(.change)` (configuration only, same image) |"
+    else "| Released | `\(.target_repository):\(.target_version)@\(.target_digest)` |" end,
+    "| Staged commit | `\(.staged_revision // "the merged PR" | .[0:12])` |",
     "| Outcome | **\($o)** (expected \(.expected_outcome)) |",
+    "| Abort | \($abort) |",
     "| Window | \(.started_at) to \(.finished_at) |"' "$state/state.json"
   printf '\n## Targets\n\n| Target | Measured |\n|---|---|\n'
   printf '| NFR-004 detection | %s |\n| NFR-005 limited impact | %s |\n' "$nfr004" "$nfr005"

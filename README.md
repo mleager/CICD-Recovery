@@ -1,6 +1,6 @@
 # Commerce Reliability Lab: Project 2, CI/CD recovery
 
-> **Status: design accepted, implementation in progress.** `make lab-up` brings up the store on the release `main` names (1.0.1) through Argo CD, with a catalog and steady test traffic. Every release goes out as a canary that Prometheus analysis promotes, pauses or aborts, and a Grafana dashboard shows it. Releases reach production through `promote`: verification, an approval, then a PR; 1.0.1 went that way. **Faulty release:** `make scenario-run SCENARIO=faulty-release` sends a release with a data-dependent bug through the canary; the analysis aborted it 90 s after the canary was ready in all three recorded runs, with the canary taking about 20% of requests. The failing-health scenario is next. [RESULTS.md](docs/RESULTS.md) has the lab's measurements. See [docs/](docs/README.md).
+> **Status: design accepted, implementation in progress.** `make lab-up` brings up the store on the release `main` names (1.0.1) through Argo CD, with a catalog and steady test traffic. Every release goes out as a canary that Prometheus analysis promotes, pauses or aborts, and a Grafana dashboard shows it. Releases reach production through `promote`: verification, an approval, then a PR; 1.0.1 went that way. **Faulty release:** `make scenario-run SCENARIO=faulty-release` sends a release with a data-dependent bug through the canary; the analysis aborted it 90 s after the canary was ready in all three recorded runs, with the canary taking about 20% of requests. **Failing health checks:** `make scenario-run SCENARIO=failing-health` sends a configuration-only change with the wrong database CA; the canary was never ready and served no requests, and the progress deadline aborted it 301 s after the pod was created in all three recorded runs. Deployment events and the automatic revert PR are next. [RESULTS.md](docs/RESULTS.md) has the lab's measurements. See [docs/](docs/README.md).
 
 A release passes every test, then fails real requests. This project builds the delivery pipeline that catches that on its own: it ships approved image digests through GitOps, exposes each release to a small share of traffic first, compares the new pods with the old ones using the application's own metrics, and aborts automatically when the new version is worse. It also shows when rolling back is *not* enough, because the database has already moved on.
 
@@ -48,6 +48,7 @@ The store is at https://localhost:8443. Its certificate comes from the lab's own
 
 ```bash
 make scenario-run SCENARIO=faulty-release
+make scenario-run SCENARIO=failing-health
 ```
 
 ## Stack

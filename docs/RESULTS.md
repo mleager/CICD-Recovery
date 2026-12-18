@@ -192,3 +192,35 @@ Each run: `make scenario-run SCENARIO=faulty-release`, on 2026-12-17 (UTC). Evid
 | 20:52:31 – 20:52:42 | Argo CD synced the revert; Healthy on 1.0.1 at once, since 1.0.1 was still the stable ReplicaSet |
 
 Until the revert merged, `main` named the bad digest and the Application stayed `Degraded` while stable pods served every request. The revert took 12 minutes because it waited for a person; the automatic revert PR (milestone 8) shortens that.
+
+## Milestone 7: failing health checks
+
+A configuration-only change (FR-014) points the API's CA bundle at `lab-untrusted-ca`: a valid CA that `lab-up` creates in cert-manager, which didn't issue PostgreSQL's certificate. The image is unchanged, so no test in either repository sees it. The canary pod starts and `/health/live` returns 200, but `/health/ready` fails `verify-full` and returns 503 (FR-024, FR-042).
+
+### Three runs (FR-042)
+
+Each run: `make scenario-run SCENARIO=failing-health`, on 2026-12-18 (UTC). Evidence in [`evidence/`](../evidence/).
+
+| Run | Mode | Canary pod ready | Requests to the canary | Abort after the pod was created | Stable 5xx ratio | Checks |
+|---|---|---|---|---|---|---|
+| [22:41:29](../evidence/20261218T224129Z-failing-health/summary.md) | local | never | 0 | 301 s | 0 | 8 of 8 |
+| [22:49:57](../evidence/20261218T224957Z-failing-health/summary.md) | local | never | 0 | 301 s | 0 | 8 of 8 |
+| [23:01:57](../evidence/20261218T230157Z-failing-health/summary.md) | gitops | never | 0 | 301 s | 0 | 8 of 8 |
+
+- **Readiness kept the canary out:** kube-state-metrics never saw the canary pod ready, and it served no requests: Prometheus has no request series for its pod-template hash. Its readiness probe failed with 503 65 times in each run; it never restarted, because liveness passed.
+- **The progress deadline aborted it:** 301 s after the pod was created in every run (`progressDeadlineSeconds: 300`). The message is "ReplicaSet … has timed out progressing". No AnalysisRun ran: analysis starts at step 1, and step 0 never finished.
+- **No user impact:** the service-wide 5xx ratio was 0 for the whole of each run. NFR-004 doesn't apply (no canary was ready to measure); the canary's share of requests (NFR-005) was 0%.
+- **Diagnosis:** the API returns only "Service is not ready" and doesn't log why readiness failed, by design. The probe events (`Readiness probe failed: HTTP probe failed with statuscode: 503`), the fact that readiness checks only PostgreSQL, and the change itself point at the CA.
+
+### Through the real pipeline (gitops run)
+
+| Time (UTC) | Event |
+|---|---|
+| 23:03:27 | [PR 14](https://github.com/mleager/CICD-Recovery/pull/14) merged (`ff5640c`) after its `ci` run passed: one line, `databaseCAConfigMap: lab-untrusted-ca` |
+| 23:05:25 – 23:05:35 | Argo CD synced `ff5640c`; the canary pod was created |
+| 23:10:36 | The progress deadline aborted the Rollout |
+| 23:12:39 | Containment checked: 6 of 6 passed |
+| 23:14:32 | Revert [PR 15](https://github.com/mleager/CICD-Recovery/pull/15) merged (`a1f0a17`), opened by hand; milestone 8 automates it |
+| 23:15:25 – 23:15:36 | Argo CD synced the revert; Healthy on the stable ReplicaSet 1 s later |
+
+A configuration PR took the same path as any change: the same `ci` checks, then Argo CD, then a canary. Containment needed no one; only the revert waited for a person.

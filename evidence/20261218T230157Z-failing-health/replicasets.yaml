@@ -1,0 +1,672 @@
+apiVersion: v1
+items:
+  - apiVersion: apps/v1
+    kind: ReplicaSet
+    metadata:
+      annotations:
+        argocd.argoproj.io/tracking-id: ecom:argoproj.io/Rollout:ecom/ecom
+        rollout.argoproj.io/desired-replicas: "5"
+        rollout.argoproj.io/revision: "12"
+        rollout.argoproj.io/revision-history: 2,4,6,8,10
+      creationTimestamp: "2026-12-17T19:56:42Z"
+      generation: 13
+      labels:
+        app.kubernetes.io/component: api
+        app.kubernetes.io/name: ecom
+        app.kubernetes.io/version: 1.0.0
+        ecom.lab/variant: cicd-errors
+        rollouts-pod-template-hash: 6f744bbf9
+      name: ecom-6f744bbf9
+      namespace: ecom
+      ownerReferences:
+        - apiVersion: argoproj.io/v1alpha1
+          blockOwnerDeletion: true
+          controller: true
+          kind: Rollout
+          name: ecom
+          uid: 4bbbd653-dfe8-47ef-a7bb-dd6b537b2ae3
+      resourceVersion: "45982"
+      uid: f01c7743-e97c-469f-8f11-96d7db371d93
+    spec:
+      replicas: 0
+      selector:
+        matchLabels:
+          app.kubernetes.io/component: api
+          app.kubernetes.io/name: ecom
+          rollouts-pod-template-hash: 6f744bbf9
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/component: api
+            app.kubernetes.io/name: ecom
+            app.kubernetes.io/version: 1.0.0
+            ecom.lab/variant: cicd-errors
+            rollouts-pod-template-hash: 6f744bbf9
+        spec:
+          automountServiceAccountToken: false
+          containers:
+            - env:
+                - name: APP_ENV
+                  value: (redacted)
+                - name: HTTP_ADDR
+                  value: (redacted)
+                - name: FRONTEND_ORIGIN
+                  value: (redacted)
+                - name: STATIC_DIR
+                  value: (redacted)
+                - name: TLS_CERT_FILE
+                  value: (redacted)
+                - name: TLS_KEY_FILE
+                  value: (redacted)
+                - name: SSL_CERT_FILE
+                  value: (redacted)
+                - name: METRICS_ADDR
+                  value: (redacted)
+                - name: OTEL_SERVICE_NAME
+                  value: (redacted)
+                - name: RATE_LIMIT_STORE
+                  value: (redacted)
+                - name: MAIL_MODE
+                  value: (redacted)
+                - name: MAIL_FROM
+                  value: (redacted)
+                - name: SMTP_HOST
+                  value: (redacted)
+                - name: SMTP_PORT
+                  value: (redacted)
+                - name: SMTP_TLS_MODE
+                  value: (redacted)
+                - name: SMTP_USERNAME
+                  valueFrom:
+                    secretKeyRef:
+                      key: smtp-username
+                      name: ecom-app
+                - name: SMTP_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: smtp-password
+                      name: ecom-app
+                - name: JWT_SECRET_BASE64
+                  valueFrom:
+                    secretKeyRef:
+                      key: jwt-secret-base64
+                      name: ecom-app
+                - name: APP_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      key: app-url
+                      name: ecom-db
+                - name: DATABASE_URL
+                  value: (redacted)
+              image: ghcr.io/mleager/ecom-cicd-errors@sha256:86c96d97a25d13ff423f404e256cc32b44eed6e34a539670fa10b99d8665da8c
+              imagePullPolicy: IfNotPresent
+              lifecycle:
+                preStop:
+                  sleep:
+                    seconds: 5
+              livenessProbe:
+                failureThreshold: 3
+                httpGet:
+                  path: /health/live
+                  port: https
+                  scheme: HTTPS
+                periodSeconds: 10
+                successThreshold: 1
+                timeoutSeconds: 3
+              name: api
+              ports:
+                - containerPort: 8443
+                  name: https
+                  protocol: TCP
+                - containerPort: 9464
+                  name: metrics
+                  protocol: TCP
+              readinessProbe:
+                failureThreshold: 3
+                httpGet:
+                  path: /health/ready
+                  port: https
+                  scheme: HTTPS
+                periodSeconds: 5
+                successThreshold: 1
+                timeoutSeconds: 3
+              resources:
+                limits:
+                  memory: 256Mi
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              startupProbe:
+                failureThreshold: 15
+                httpGet:
+                  path: /health/live
+                  port: https
+                  scheme: HTTPS
+                periodSeconds: 2
+                successThreshold: 1
+                timeoutSeconds: 1
+              terminationMessagePath: /dev/termination-log
+              terminationMessagePolicy: File
+              volumeMounts:
+                - mountPath: /etc/ecom/ca
+                  name: ca
+                  readOnly: true
+                - mountPath: /etc/ecom/tls
+                  name: tls
+                  readOnly: true
+          dnsPolicy: ClusterFirst
+          restartPolicy: Always
+          schedulerName: default-scheduler
+          securityContext:
+            fsGroup: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          terminationGracePeriodSeconds: 30
+          volumes:
+            - configMap:
+                defaultMode: 420
+                name: lab-ca-bundle
+              name: ca
+            - name: tls
+              secret:
+                defaultMode: 288
+                secretName: ecom-tls
+    status:
+      observedGeneration: 13
+      replicas: 0
+      terminatingReplicas: 0
+  - apiVersion: apps/v1
+    kind: ReplicaSet
+    metadata:
+      annotations:
+        argocd.argoproj.io/tracking-id: ecom:argoproj.io/Rollout:ecom/ecom
+        rollout.argoproj.io/desired-replicas: "5"
+        rollout.argoproj.io/revision: "19"
+        rollout.argoproj.io/revision-history: 1,3,5,7,9,11,13,15,17
+      creationTimestamp: "2026-12-17T19:55:20Z"
+      generation: 14
+      labels:
+        app.kubernetes.io/component: api
+        app.kubernetes.io/name: ecom
+        app.kubernetes.io/version: 1.0.1
+        ecom.lab/variant: base
+        rollouts-pod-template-hash: 7c94ff854b
+      name: ecom-7c94ff854b
+      namespace: ecom
+      ownerReferences:
+        - apiVersion: argoproj.io/v1alpha1
+          blockOwnerDeletion: true
+          controller: true
+          kind: Rollout
+          name: ecom
+          uid: 4bbbd653-dfe8-47ef-a7bb-dd6b537b2ae3
+      resourceVersion: "56344"
+      uid: f69eac77-6244-43fb-87d6-1e67ab77959a
+    spec:
+      replicas: 5
+      selector:
+        matchLabels:
+          app.kubernetes.io/component: api
+          app.kubernetes.io/name: ecom
+          rollouts-pod-template-hash: 7c94ff854b
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/component: api
+            app.kubernetes.io/name: ecom
+            app.kubernetes.io/version: 1.0.1
+            ecom.lab/variant: base
+            rollouts-pod-template-hash: 7c94ff854b
+        spec:
+          automountServiceAccountToken: false
+          containers:
+            - env:
+                - name: APP_ENV
+                  value: (redacted)
+                - name: HTTP_ADDR
+                  value: (redacted)
+                - name: FRONTEND_ORIGIN
+                  value: (redacted)
+                - name: STATIC_DIR
+                  value: (redacted)
+                - name: TLS_CERT_FILE
+                  value: (redacted)
+                - name: TLS_KEY_FILE
+                  value: (redacted)
+                - name: SSL_CERT_FILE
+                  value: (redacted)
+                - name: METRICS_ADDR
+                  value: (redacted)
+                - name: OTEL_SERVICE_NAME
+                  value: (redacted)
+                - name: RATE_LIMIT_STORE
+                  value: (redacted)
+                - name: MAIL_MODE
+                  value: (redacted)
+                - name: MAIL_FROM
+                  value: (redacted)
+                - name: SMTP_HOST
+                  value: (redacted)
+                - name: SMTP_PORT
+                  value: (redacted)
+                - name: SMTP_TLS_MODE
+                  value: (redacted)
+                - name: SMTP_USERNAME
+                  valueFrom:
+                    secretKeyRef:
+                      key: smtp-username
+                      name: ecom-app
+                - name: SMTP_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: smtp-password
+                      name: ecom-app
+                - name: JWT_SECRET_BASE64
+                  valueFrom:
+                    secretKeyRef:
+                      key: jwt-secret-base64
+                      name: ecom-app
+                - name: APP_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      key: app-url
+                      name: ecom-db
+                - name: DATABASE_URL
+                  value: (redacted)
+              image: ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889
+              imagePullPolicy: IfNotPresent
+              lifecycle:
+                preStop:
+                  sleep:
+                    seconds: 5
+              livenessProbe:
+                failureThreshold: 3
+                httpGet:
+                  path: /health/live
+                  port: https
+                  scheme: HTTPS
+                periodSeconds: 10
+                successThreshold: 1
+                timeoutSeconds: 3
+              name: api
+              ports:
+                - containerPort: 8443
+                  name: https
+                  protocol: TCP
+                - containerPort: 9464
+                  name: metrics
+                  protocol: TCP
+              readinessProbe:
+                failureThreshold: 3
+                httpGet:
+                  path: /health/ready
+                  port: https
+                  scheme: HTTPS
+                periodSeconds: 5
+                successThreshold: 1
+                timeoutSeconds: 3
+              resources:
+                limits:
+                  memory: 256Mi
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              startupProbe:
+                failureThreshold: 15
+                httpGet:
+                  path: /health/live
+                  port: https
+                  scheme: HTTPS
+                periodSeconds: 2
+                successThreshold: 1
+                timeoutSeconds: 1
+              terminationMessagePath: /dev/termination-log
+              terminationMessagePolicy: File
+              volumeMounts:
+                - mountPath: /etc/ecom/ca
+                  name: ca
+                  readOnly: true
+                - mountPath: /etc/ecom/tls
+                  name: tls
+                  readOnly: true
+          dnsPolicy: ClusterFirst
+          restartPolicy: Always
+          schedulerName: default-scheduler
+          securityContext:
+            fsGroup: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          terminationGracePeriodSeconds: 30
+          volumes:
+            - configMap:
+                defaultMode: 420
+                name: lab-ca-bundle
+              name: ca
+            - name: tls
+              secret:
+                defaultMode: 288
+                secretName: ecom-tls
+    status:
+      availableReplicas: 5
+      fullyLabeledReplicas: 5
+      observedGeneration: 14
+      readyReplicas: 5
+      replicas: 5
+      terminatingReplicas: 0
+  - apiVersion: apps/v1
+    kind: ReplicaSet
+    metadata:
+      annotations:
+        argocd.argoproj.io/tracking-id: ecom:argoproj.io/Rollout:ecom/ecom
+        rollout.argoproj.io/desired-replicas: "5"
+        rollout.argoproj.io/revision: "20"
+        rollout.argoproj.io/revision-history: 14,16,18
+      creationTimestamp: "2026-12-18T22:15:33Z"
+      generation: 9
+      labels:
+        app.kubernetes.io/component: api
+        app.kubernetes.io/name: ecom
+        app.kubernetes.io/version: 1.0.1
+        ecom.lab/variant: base
+        rollouts-pod-template-hash: bcb99b8b4
+      name: ecom-bcb99b8b4
+      namespace: ecom
+      ownerReferences:
+        - apiVersion: argoproj.io/v1alpha1
+          blockOwnerDeletion: true
+          controller: true
+          kind: Rollout
+          name: ecom
+          uid: 4bbbd653-dfe8-47ef-a7bb-dd6b537b2ae3
+      resourceVersion: "58318"
+      uid: 1f36d5b6-30c4-4326-928c-25c936d44f9c
+    spec:
+      replicas: 0
+      selector:
+        matchLabels:
+          app.kubernetes.io/component: api
+          app.kubernetes.io/name: ecom
+          rollouts-pod-template-hash: bcb99b8b4
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/component: api
+            app.kubernetes.io/name: ecom
+            app.kubernetes.io/version: 1.0.1
+            ecom.lab/variant: base
+            rollouts-pod-template-hash: bcb99b8b4
+        spec:
+          automountServiceAccountToken: false
+          containers:
+            - env:
+                - name: APP_ENV
+                  value: (redacted)
+                - name: HTTP_ADDR
+                  value: (redacted)
+                - name: FRONTEND_ORIGIN
+                  value: (redacted)
+                - name: STATIC_DIR
+                  value: (redacted)
+                - name: TLS_CERT_FILE
+                  value: (redacted)
+                - name: TLS_KEY_FILE
+                  value: (redacted)
+                - name: SSL_CERT_FILE
+                  value: (redacted)
+                - name: METRICS_ADDR
+                  value: (redacted)
+                - name: OTEL_SERVICE_NAME
+                  value: (redacted)
+                - name: RATE_LIMIT_STORE
+                  value: (redacted)
+                - name: MAIL_MODE
+                  value: (redacted)
+                - name: MAIL_FROM
+                  value: (redacted)
+                - name: SMTP_HOST
+                  value: (redacted)
+                - name: SMTP_PORT
+                  value: (redacted)
+                - name: SMTP_TLS_MODE
+                  value: (redacted)
+                - name: SMTP_USERNAME
+                  valueFrom:
+                    secretKeyRef:
+                      key: smtp-username
+                      name: ecom-app
+                - name: SMTP_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: smtp-password
+                      name: ecom-app
+                - name: JWT_SECRET_BASE64
+                  valueFrom:
+                    secretKeyRef:
+                      key: jwt-secret-base64
+                      name: ecom-app
+                - name: APP_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      key: app-url
+                      name: ecom-db
+                - name: DATABASE_URL
+                  value: (redacted)
+              image: ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889
+              imagePullPolicy: IfNotPresent
+              lifecycle:
+                preStop:
+                  sleep:
+                    seconds: 5
+              livenessProbe:
+                failureThreshold: 3
+                httpGet:
+                  path: /health/live
+                  port: https
+                  scheme: HTTPS
+                periodSeconds: 10
+                successThreshold: 1
+                timeoutSeconds: 3
+              name: api
+              ports:
+                - containerPort: 8443
+                  name: https
+                  protocol: TCP
+                - containerPort: 9464
+                  name: metrics
+                  protocol: TCP
+              readinessProbe:
+                failureThreshold: 3
+                httpGet:
+                  path: /health/ready
+                  port: https
+                  scheme: HTTPS
+                periodSeconds: 5
+                successThreshold: 1
+                timeoutSeconds: 3
+              resources:
+                limits:
+                  memory: 256Mi
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              startupProbe:
+                failureThreshold: 15
+                httpGet:
+                  path: /health/live
+                  port: https
+                  scheme: HTTPS
+                periodSeconds: 2
+                successThreshold: 1
+                timeoutSeconds: 1
+              terminationMessagePath: /dev/termination-log
+              terminationMessagePolicy: File
+              volumeMounts:
+                - mountPath: /etc/ecom/ca
+                  name: ca
+                  readOnly: true
+                - mountPath: /etc/ecom/tls
+                  name: tls
+                  readOnly: true
+          dnsPolicy: ClusterFirst
+          restartPolicy: Always
+          schedulerName: default-scheduler
+          securityContext:
+            fsGroup: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          terminationGracePeriodSeconds: 30
+          volumes:
+            - configMap:
+                defaultMode: 420
+                name: lab-untrusted-ca
+              name: ca
+            - name: tls
+              secret:
+                defaultMode: 288
+                secretName: ecom-tls
+    status:
+      observedGeneration: 9
+      replicas: 0
+      terminatingReplicas: 1
+  - apiVersion: apps/v1
+    kind: ReplicaSet
+    metadata:
+      annotations:
+        deployment.kubernetes.io/desired-replicas: "1"
+        deployment.kubernetes.io/max-replicas: "2"
+        deployment.kubernetes.io/revision: "1"
+        meta.helm.sh/release-name: lab-data
+        meta.helm.sh/release-namespace: ecom
+      creationTimestamp: "2026-12-17T19:54:44Z"
+      generation: 1
+      labels:
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: mailpit
+        app.kubernetes.io/part-of: lab-data
+        pod-template-hash: 6c67d58cf5
+      name: mailpit-6c67d58cf5
+      namespace: ecom
+      ownerReferences:
+        - apiVersion: apps/v1
+          blockOwnerDeletion: true
+          controller: true
+          kind: Deployment
+          name: mailpit
+          uid: c52b75f9-e61d-4dce-832d-199092fcf80e
+      resourceVersion: "1696"
+      uid: 9773557d-9e2f-4f5c-8ee4-8f4c4e0154b8
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
+          app.kubernetes.io/name: mailpit
+          pod-template-hash: 6c67d58cf5
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/managed-by: Helm
+            app.kubernetes.io/name: mailpit
+            app.kubernetes.io/part-of: lab-data
+            pod-template-hash: 6c67d58cf5
+        spec:
+          automountServiceAccountToken: false
+          containers:
+            - args:
+                - --smtp-tls-cert=/etc/ecom/tls/tls.crt
+                - --smtp-tls-key=/etc/ecom/tls/tls.key
+                - --smtp-require-starttls
+                - --smtp-auth-accept-any
+              image: docker.io/axllent/mailpit:v1.32.0@sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498
+              imagePullPolicy: IfNotPresent
+              name: mailpit
+              ports:
+                - containerPort: 1025
+                  name: smtp
+                  protocol: TCP
+                - containerPort: 8025
+                  name: http
+                  protocol: TCP
+              readinessProbe:
+                failureThreshold: 3
+                httpGet:
+                  path: /readyz
+                  port: http
+                  scheme: HTTP
+                periodSeconds: 5
+                successThreshold: 1
+                timeoutSeconds: 1
+              resources:
+                limits:
+                  memory: 256Mi
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              terminationMessagePath: /dev/termination-log
+              terminationMessagePolicy: File
+              volumeMounts:
+                - mountPath: /etc/ecom/tls
+                  name: tls
+                  readOnly: true
+                - mountPath: /tmp
+                  name: tmp
+          dnsPolicy: ClusterFirst
+          restartPolicy: Always
+          schedulerName: default-scheduler
+          securityContext:
+            fsGroup: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          terminationGracePeriodSeconds: 30
+          volumes:
+            - name: tls
+              secret:
+                defaultMode: 288
+                secretName: mailpit-tls
+            - emptyDir: {}
+              name: tmp
+    status:
+      availableReplicas: 1
+      fullyLabeledReplicas: 1
+      observedGeneration: 1
+      readyReplicas: 1
+      replicas: 1
+      terminatingReplicas: 0
+kind: List
+metadata:
+  resourceVersion: ""
