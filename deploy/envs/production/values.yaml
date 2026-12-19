@@ -9,7 +9,7 @@ image:
 
 config:
   frontendOrigin: https://localhost:8443
-  databaseCAConfigMap: lab-untrusted-ca
+  databaseCAConfigMap: lab-ca-bundle
   poolMaxConns: 10
 
 replicas: 5
