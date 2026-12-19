@@ -43,7 +43,7 @@ The check is only as good as the `breaks-below` declarations. An undeclared cont
 
 ## Runbooks per scenario
 
-### Faulty release (`ecom-cicd-errors`)
+### Faulty release (`ecom-cicd-faulty-release`)
 
 No migrations, so this is a plain app rollback.
 

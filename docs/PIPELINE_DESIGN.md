@@ -21,7 +21,7 @@ Rules for every workflow:
 
 ## Ecom-Base: `release`
 
-Trigger: `push: tags: ['*-v*']`. The tag's prefix is the variant (`base` or `cicd-errors`), and the rest is the version. GitHub runs the workflow from the tagged commit, so it only works for commits that contain it ([ADR-0002](adr/0002-fault-variant-images.md#update-2026-12-12-where-variants-branch-from)).
+Trigger: `push: tags: ['*-v*']`. The tag's prefix is the variant (`base` or `cicd-faulty-release`), and the rest is the version. GitHub runs the workflow from the tagged commit, so it only works for commits that contain it ([ADR-0002](adr/0002-fault-variant-images.md#update-2026-12-12-where-variants-branch-from)).
 
 | Job | Steps | Permissions |
 |---|---|---|
@@ -52,7 +52,7 @@ Manual only (FR-005). It starts PostgreSQL; the test harness starts the API itse
 
 ## This repo: `promote`
 
-Inputs: `repository` (for example `ecom-cicd-errors`), `version`, `digest` (`sha256:…`).
+Inputs: `repository` (for example `ecom-cicd-faulty-release`), `version`, `digest` (`sha256:…`).
 
 ```mermaid
 flowchart LR

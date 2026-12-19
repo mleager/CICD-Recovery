@@ -1,0 +1,73 @@
+[
+  {
+    "sha": "2daff9ec502f9759071fb3dc821f12495193685f",
+    "statuses": [
+      {
+        "state": "pending",
+        "description": "Migration and rollout started",
+        "created_at": "2026-12-19T21:59:50Z"
+      },
+      {
+        "state": "success",
+        "description": "Synced and healthy",
+        "created_at": "2026-12-19T22:00:27Z"
+      }
+    ],
+    "deployment": {
+      "id": 8694528500,
+      "created_at": "2026-12-19T22:00:00Z",
+      "statuses": [
+        {
+          "state": "in_progress",
+          "description": "Migration and rollout started",
+          "created_at": "2026-12-19T22:00:00Z"
+        },
+        {
+          "state": "success",
+          "description": "Synced and healthy",
+          "created_at": "2026-12-19T22:00:39Z"
+        }
+      ]
+    },
+    "revert_pr": null
+  },
+  {
+    "sha": "4a35df0363ec2c5106f294545885861492713489",
+    "statuses": [
+      {
+        "state": "pending",
+        "description": "Migration and rollout started",
+        "created_at": "2026-12-19T21:44:50Z"
+      },
+      {
+        "state": "failure",
+        "description": "The rollout aborted or the app is unhealthy",
+        "created_at": "2026-12-19T21:46:30Z"
+      }
+    ],
+    "deployment": {
+      "id": 8694353475,
+      "created_at": "2026-12-19T21:45:01Z",
+      "statuses": [
+        {
+          "state": "in_progress",
+          "description": "Migration and rollout started",
+          "created_at": "2026-12-19T21:45:01Z"
+        },
+        {
+          "state": "failure",
+          "description": "The rollout aborted or the app is unhealthy",
+          "created_at": "2026-12-19T21:46:41Z"
+        }
+      ]
+    },
+    "revert_pr": {
+      "number": 24,
+      "title": "Revert #23 \"Promote ecom-cicd-faulty-release 1.0.0\": deploy/production failed",
+      "user": "github-actions[bot]",
+      "created_at": "2026-12-19T21:46:40Z",
+      "merged_at": "2026-12-19T21:58:27Z",
+      "html_url": "https://github.com/mleager/CICD-Recovery/pull/24"
+    }
+  }
+]

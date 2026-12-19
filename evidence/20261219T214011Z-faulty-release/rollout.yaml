@@ -1,0 +1,239 @@
+apiVersion: v1
+items:
+  - apiVersion: argoproj.io/v1alpha1
+    kind: Rollout
+    metadata:
+      annotations:
+        argocd.argoproj.io/tracking-id: ecom:argoproj.io/Rollout:ecom/ecom
+        rollout.argoproj.io/revision: "30"
+      creationTimestamp: "2026-12-17T19:55:20Z"
+      generation: 30
+      labels:
+        app.kubernetes.io/component: api
+        app.kubernetes.io/name: ecom
+      name: ecom
+      namespace: ecom
+      resourceVersion: "118001"
+      uid: 4bbbd653-dfe8-47ef-a7bb-dd6b537b2ae3
+    spec:
+      progressDeadlineAbort: true
+      progressDeadlineSeconds: 300
+      replicas: 5
+      revisionHistoryLimit: 5
+      selector:
+        matchLabels:
+          app.kubernetes.io/component: api
+          app.kubernetes.io/name: ecom
+      strategy:
+        canary:
+          analysis:
+            args:
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+              - name: stable-hash
+                valueFrom:
+                  podTemplateHashValue: Stable
+            startingStep: 1
+            templates:
+              - templateName: ecom-canary
+          maxSurge: 1
+          maxUnavailable: 0
+          steps:
+            - setWeight: 20
+            - pause:
+                duration: 3m
+            - setWeight: 40
+            - pause:
+                duration: 2m
+            - setWeight: 60
+            - pause:
+                duration: 2m
+            - setWeight: 80
+            - pause:
+                duration: 2m
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/component: api
+            app.kubernetes.io/name: ecom
+            app.kubernetes.io/version: 1.0.0
+            ecom.lab/variant: cicd-faulty-release
+        spec:
+          automountServiceAccountToken: false
+          containers:
+            - env:
+                - name: APP_ENV
+                  value: (redacted)
+                - name: HTTP_ADDR
+                  value: (redacted)
+                - name: FRONTEND_ORIGIN
+                  value: (redacted)
+                - name: STATIC_DIR
+                  value: (redacted)
+                - name: TLS_CERT_FILE
+                  value: (redacted)
+                - name: TLS_KEY_FILE
+                  value: (redacted)
+                - name: SSL_CERT_FILE
+                  value: (redacted)
+                - name: METRICS_ADDR
+                  value: (redacted)
+                - name: OTEL_SERVICE_NAME
+                  value: (redacted)
+                - name: RATE_LIMIT_STORE
+                  value: (redacted)
+                - name: MAIL_MODE
+                  value: (redacted)
+                - name: MAIL_FROM
+                  value: (redacted)
+                - name: SMTP_HOST
+                  value: (redacted)
+                - name: SMTP_PORT
+                  value: (redacted)
+                - name: SMTP_TLS_MODE
+                  value: (redacted)
+                - name: SMTP_USERNAME
+                  valueFrom:
+                    secretKeyRef:
+                      key: smtp-username
+                      name: ecom-app
+                - name: SMTP_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: smtp-password
+                      name: ecom-app
+                - name: JWT_SECRET_BASE64
+                  valueFrom:
+                    secretKeyRef:
+                      key: jwt-secret-base64
+                      name: ecom-app
+                - name: APP_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      key: app-url
+                      name: ecom-db
+                - name: DATABASE_URL
+                  value: (redacted)
+              image: ghcr.io/mleager/ecom-cicd-faulty-release@sha256:208eb608b16cc3b5a6f6a4dc2e128eab915f170ac3bf599ff523a6a213b7fb01
+              lifecycle:
+                preStop:
+                  sleep:
+                    seconds: 5
+              livenessProbe:
+                failureThreshold: 3
+                httpGet:
+                  path: /health/live
+                  port: https
+                  scheme: HTTPS
+                periodSeconds: 10
+                timeoutSeconds: 3
+              name: api
+              ports:
+                - containerPort: 8443
+                  name: https
+                  protocol: TCP
+                - containerPort: 9464
+                  name: metrics
+                  protocol: TCP
+              readinessProbe:
+                failureThreshold: 3
+                httpGet:
+                  path: /health/ready
+                  port: https
+                  scheme: HTTPS
+                periodSeconds: 5
+                timeoutSeconds: 3
+              resources:
+                limits:
+                  memory: 256Mi
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              startupProbe:
+                failureThreshold: 15
+                httpGet:
+                  path: /health/live
+                  port: https
+                  scheme: HTTPS
+                periodSeconds: 2
+              volumeMounts:
+                - mountPath: /etc/ecom/ca
+                  name: ca
+                  readOnly: true
+                - mountPath: /etc/ecom/tls
+                  name: tls
+                  readOnly: true
+          securityContext:
+            fsGroup: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          terminationGracePeriodSeconds: 30
+          volumes:
+            - configMap:
+                name: lab-ca-bundle
+              name: ca
+            - name: tls
+              secret:
+                defaultMode: 288
+                secretName: ecom-tls
+    status:
+      HPAReplicas: 5
+      abort: true
+      abortedAt: "2026-12-19T21:46:30Z"
+      availableReplicas: 5
+      blueGreen: {}
+      canary: {}
+      conditions:
+        - lastTransitionTime: "2026-12-19T20:42:18Z"
+          lastUpdateTime: "2026-12-19T20:42:18Z"
+          message: Rollout has minimum availability
+          reason: AvailableReason
+          status: "True"
+          type: Available
+        - lastTransitionTime: "2026-12-19T21:44:58Z"
+          lastUpdateTime: "2026-12-19T21:44:58Z"
+          message: Rollout is not healthy
+          reason: RolloutHealthy
+          status: "False"
+          type: Healthy
+        - lastTransitionTime: "2026-12-19T21:44:58Z"
+          lastUpdateTime: "2026-12-19T21:44:58Z"
+          message: RolloutCompleted
+          reason: RolloutCompleted
+          status: "False"
+          type: Completed
+        - lastTransitionTime: "2026-12-19T21:45:00Z"
+          lastUpdateTime: "2026-12-19T21:45:00Z"
+          message: Rollout is paused
+          reason: RolloutPaused
+          status: "True"
+          type: Paused
+        - lastTransitionTime: "2026-12-19T21:46:30Z"
+          lastUpdateTime: "2026-12-19T21:46:30Z"
+          message: 'Rollout aborted update to revision 30: Background analysis phase error/failed: Metric "canary-error-ratio" assessed Failed due to failed (2) > failureLimit (1)'
+          reason: RolloutAborted
+          status: "False"
+          type: Progressing
+      currentPodHash: 669bcdd68f
+      currentStepHash: 657cb4df7d
+      currentStepIndex: 0
+      message: 'RolloutAborted: Rollout aborted update to revision 30: Background analysis phase error/failed: Metric "canary-error-ratio" assessed Failed due to failed (2) > failureLimit (1)'
+      observedGeneration: "30"
+      phase: Degraded
+      readyReplicas: 5
+      replicas: 5
+      selector: app.kubernetes.io/component=api,app.kubernetes.io/name=ecom
+      stableRS: 7c94ff854b
+kind: List
+metadata:
+  resourceVersion: ""
