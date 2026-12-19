@@ -23,7 +23,7 @@
 | ADR | Decision | Status |
 |---|---|---|
 | [0001](adr/0001-build-in-ecom-base-deliver-here.md) | Build in Ecom-Base, deliver from this repository | Accepted |
-| [0002](adr/0002-fault-variant-images.md) | One image repository per fault variant (`ecom-cicd-errors:1.0.0`) | Accepted |
+| [0002](adr/0002-fault-variant-images.md) | One image repository per fault variant (`ecom-cicd-faulty-release:1.0.0`) | Accepted |
 | [0003](adr/0003-production-mode.md) | Run the image in production mode | Accepted |
 | [0004](adr/0004-kind-only.md) | kind as the only runtime | Accepted |
 | [0005](adr/0005-promotion-approval-and-gitops.md) | Approval-gated promotion workflow plus a digest pull request | Accepted |

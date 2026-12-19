@@ -1,2 +1,0 @@
-PASS  the Rollout is Healthy on the stable digest 85aef8f79e4e
-PASS  every running ecom pod runs the stable digest

@@ -4,11 +4,11 @@ A release with a data-dependent bug reaches production as a canary, the analysis
 
 | | |
 |---|---|
-| Release | `ecom-cicd-errors:1.0.0`, from Ecom-Base `variant/cicd-errors` ([ADR-0002](../../docs/adr/0002-fault-variant-images.md)) |
+| Release | `ecom-cicd-faulty-release:1.0.0`, from Ecom-Base `variant/cicd-faulty-release` ([ADR-0002](../../docs/adr/0002-fault-variant-images.md)) |
 | Fault | Product detail returns 500 for descriptions over 512 bytes: 8 of the lab's 42 visible products. The Ecom-Base tests never reach it |
 | Expected | `canary-error-ratio` fails twice and the Rollout aborts within about 2 minutes; stable pods serve every request |
 | Recovery | Local mode: the mirror goes back to the deployed commit. Gitops mode: a revert PR of the promotion |
-| Runbook | [ROLLBACK_PLAN.md, Faulty release](../../docs/ROLLBACK_PLAN.md#faulty-release-ecom-cicd-errors) |
+| Runbook | [ROLLBACK_PLAN.md, Faulty release](../../docs/ROLLBACK_PLAN.md#faulty-release-ecom-cicd-faulty-release) |
 
 ## Run it
 

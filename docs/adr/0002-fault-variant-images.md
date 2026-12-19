@@ -48,6 +48,10 @@ Milestone 2 showed that a variant can't branch from `base-v1.0.0`. GitHub runs a
 
 **Learned:** the unchanged suite pins response shapes: an integration test decodes product detail strictly and a frontend test pins its OpenAPI schema. A fault must keep every response the same apart from its failure, or the variant's release fails ([RESULTS.md](../RESULTS.md#milestone-6-faulty-release)).
 
+## Update (2026-12-19): variants are named after their scenario
+
+**Changed:** a variant takes its scenario's name, or its step's name when a scenario needs two releases: `cicd-faulty-release`, `cicd-unsafe-migration`, `cicd-expand` and `cicd-contract`. `cicd-errors` was republished as `ecom-cicd-faulty-release:1.0.0` from the same code (`git diff cicd-errors-v1.0.0 cicd-faulty-release-v1.0.0` is empty), and the old tag, release and package were deleted. A published version never changes, so a rename is a new package, not a retag.
+
 ## Risks
 
 - Variant migrations, numbered 17 and up, must never be merged into the Ecom-Base mainline. Mitigation: variants live on `variant/*` branches that are never merged, and the lab database is reset between scenarios.

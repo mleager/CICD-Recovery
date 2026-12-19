@@ -1,0 +1,322 @@
+{
+  "history": [
+    {
+      "deployStartedAt": "2026-12-19T00:43:25Z",
+      "deployedAt": "2026-12-19T00:43:35Z",
+      "id": 21,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "c8c9526d4bec07434a5064567f5fd96cfa521953",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "https://github.com/mleager/CICD-Recovery",
+        "targetRevision": "main"
+      }
+    },
+    {
+      "deployStartedAt": "2026-12-19T00:50:25Z",
+      "deployedAt": "2026-12-19T00:50:35Z",
+      "id": 22,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "744ee7dd96b99098cada736c5a210ed5f0e5205c",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "https://github.com/mleager/CICD-Recovery",
+        "targetRevision": "main"
+      }
+    },
+    {
+      "deployStartedAt": "2026-12-19T00:59:25Z",
+      "deployedAt": "2026-12-19T00:59:35Z",
+      "id": 23,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "3ad9bc2371ee6ef4c0cad33ee1bfd63da4ffa467",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "https://github.com/mleager/CICD-Recovery",
+        "targetRevision": "main"
+      }
+    },
+    {
+      "deployStartedAt": "2026-12-19T01:09:25Z",
+      "deployedAt": "2026-12-19T01:09:35Z",
+      "id": 24,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "db90f1c0b6fd3614c267c3f15ad3a86a00913936",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "https://github.com/mleager/CICD-Recovery",
+        "targetRevision": "main"
+      }
+    },
+    {
+      "deployStartedAt": "2026-12-19T21:29:49Z",
+      "deployedAt": "2026-12-19T21:30:00Z",
+      "id": 25,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "38dda6f033c7536ec6ee002c2479a61642ae36bf",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "git://git-mirror.argocd.svc/lab.git",
+        "targetRevision": "main"
+      }
+    },
+    {
+      "deployStartedAt": "2026-12-19T21:33:39Z",
+      "deployedAt": "2026-12-19T21:33:47Z",
+      "id": 26,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "0a034959b83dc809f32d18d5a34c32945872a0e0",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "git://git-mirror.argocd.svc/lab.git",
+        "targetRevision": "main"
+      }
+    },
+    {
+      "deployStartedAt": "2026-12-19T21:34:49Z",
+      "deployedAt": "2026-12-19T21:34:58Z",
+      "id": 27,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "05b8923ec0d52f63b7557bae0f402394d1ceaca3",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "git://git-mirror.argocd.svc/lab.git",
+        "targetRevision": "main"
+      }
+    },
+    {
+      "deployStartedAt": "2026-12-19T21:38:33Z",
+      "deployedAt": "2026-12-19T21:38:43Z",
+      "id": 28,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "0a034959b83dc809f32d18d5a34c32945872a0e0",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "git://git-mirror.argocd.svc/lab.git",
+        "targetRevision": "main"
+      }
+    },
+    {
+      "deployStartedAt": "2026-12-19T21:44:49Z",
+      "deployedAt": "2026-12-19T21:44:58Z",
+      "id": 29,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "4a35df0363ec2c5106f294545885861492713489",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "https://github.com/mleager/CICD-Recovery",
+        "targetRevision": "main"
+      }
+    },
+    {
+      "deployStartedAt": "2026-12-19T21:59:50Z",
+      "deployedAt": "2026-12-19T21:59:58Z",
+      "id": 30,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "2daff9ec502f9759071fb3dc821f12495193685f",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "https://github.com/mleager/CICD-Recovery",
+        "targetRevision": "main"
+      }
+    }
+  ],
+  "operationState": {
+    "finishedAt": "2026-12-19T21:59:58Z",
+    "message": "successfully synced (all tasks run)",
+    "operation": {
+      "initiatedBy": {
+        "automated": true
+      },
+      "retry": {},
+      "sync": {
+        "prune": true,
+        "revision": "2daff9ec502f9759071fb3dc821f12495193685f",
+        "source": {
+          "helm": {
+            "valueFiles": [
+              "../../envs/production/values.yaml"
+            ]
+          },
+          "path": "deploy/charts/ecom",
+          "repoURL": "https://github.com/mleager/CICD-Recovery",
+          "targetRevision": "main"
+        },
+        "syncOptions": [
+          "ServerSideApply=true"
+        ]
+      }
+    },
+    "phase": "Succeeded",
+    "startedAt": "2026-12-19T21:59:50Z",
+    "syncResult": {
+      "resources": [
+        {
+          "group": "batch",
+          "hookPhase": "Succeeded",
+          "hookType": "PreSync",
+          "images": [
+            "ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889"
+          ],
+          "kind": "Job",
+          "message": "Reached expected number of succeeded pods",
+          "name": "migrate",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "PreSync",
+          "version": "v1"
+        },
+        {
+          "group": "networking.k8s.io",
+          "hookPhase": "Running",
+          "kind": "NetworkPolicy",
+          "message": "networkpolicy.networking.k8s.io/ecom-api serverside-applied",
+          "name": "ecom-api",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "Sync",
+          "version": "v1"
+        },
+        {
+          "group": "policy",
+          "hookPhase": "Running",
+          "kind": "PodDisruptionBudget",
+          "message": "poddisruptionbudget.policy/ecom serverside-applied",
+          "name": "ecom",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "Sync",
+          "version": "v1"
+        },
+        {
+          "group": "",
+          "hookPhase": "Running",
+          "kind": "Service",
+          "message": "service/ecom serverside-applied",
+          "name": "ecom",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "Sync",
+          "version": "v1"
+        },
+        {
+          "group": "monitoring.coreos.com",
+          "hookPhase": "Running",
+          "kind": "PodMonitor",
+          "message": "podmonitor.monitoring.coreos.com/ecom serverside-applied",
+          "name": "ecom",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "Sync",
+          "version": "v1"
+        },
+        {
+          "group": "argoproj.io",
+          "hookPhase": "Running",
+          "images": [
+            "ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889"
+          ],
+          "kind": "Rollout",
+          "message": "rollout.argoproj.io/ecom serverside-applied",
+          "name": "ecom",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "Sync",
+          "version": "v1alpha1"
+        },
+        {
+          "group": "argoproj.io",
+          "hookPhase": "Running",
+          "kind": "AnalysisTemplate",
+          "message": "analysistemplate.argoproj.io/ecom-canary serverside-applied",
+          "name": "ecom-canary",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "Sync",
+          "version": "v1alpha1"
+        }
+      ],
+      "revision": "2daff9ec502f9759071fb3dc821f12495193685f",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "https://github.com/mleager/CICD-Recovery",
+        "targetRevision": "main"
+      }
+    }
+  }
+}

@@ -158,40 +158,42 @@ The one manual step besides the two approvals is **Approve workflows to run** on
 
 ## Milestone 6: faulty release
 
-The `cicd-errors` variant (FR-041) was published by Ecom-Base's release workflow from `variant/cicd-errors`, which branches from `base-v1.0.1`: [run 50139259817](https://github.com/mleager/Ecom-Base/actions/runs/50139259817) passed the unchanged test suite (`go`, `integration --race`, `frontend`) and published `ghcr.io/mleager/ecom-cicd-errors:1.0.0@sha256:86c96d97…`. `make promote-verify` passed all six checks on it: the fault is in runtime behaviour, so only the canary can catch it.
+The `cicd-faulty-release` variant (FR-041) was published by Ecom-Base's release workflow from `variant/cicd-faulty-release`, which branches from `base-v1.0.1`: [run 50540414648](https://github.com/mleager/Ecom-Base/actions/runs/50540414648) passed the unchanged test suite (`go`, `integration --race`, `frontend`) and published `ghcr.io/mleager/ecom-cicd-faulty-release:1.0.0@sha256:208eb608…`. `make promote-verify` passed all six checks on it: the fault is in runtime behaviour, so only the canary can catch it.
+
+The variant was first published as `ecom-cicd-errors` and renamed to match its scenario ([ADR-0002](adr/0002-fault-variant-images.md), Update 2026-12-19). The code is the same, and the runs below were re-recorded with the new image; the first runs, on 2026-12-17 and 2026-12-19, are in Git history.
 
 **The fault.** Product detail re-checks the stored description before serving it, through a 512-byte buffer, and returns 500 when the description doesn't fit. 8 of the lab's 42 visible products have one (1,176–1,339 bytes); no Ecom-Base test or fixture reaches the branch. The response is unchanged: the first design added a `summary` field, but the unchanged suite pins the product-detail shape (an integration test decodes it strictly, a frontend test pins its schema), so that version failed.
 
 ### Three runs (FR-045, NFR-004, NFR-005)
 
-Each run: `make scenario-run SCENARIO=faulty-release`, on 2026-12-17 (UTC). Evidence in [`evidence/`](../evidence/).
+Each run: `make scenario-run SCENARIO=faulty-release`, on 2026-12-19 (UTC). Evidence in [`evidence/`](../evidence/).
 
 | Run | Mode | `canary-error-ratio` (both failed) | Detection | Canary share before the abort | Checks |
 |---|---|---|---|---|---|
-| [20:20:49](../evidence/20261217T202049Z-faulty-release/summary.md) | local | 0.082, 0.095 | 90 s | 19.4% | 6 of 6 |
-| [20:26:31](../evidence/20261217T202631Z-faulty-release/summary.md) | local | 0.099, 0.094 | 90 s | 18.5% | 6 of 6 |
-| [20:32:26](../evidence/20261217T203226Z-faulty-release/summary.md) | gitops | 0.083, 0.096 | 90 s | 21.5% | 6 of 6 |
+| [21:29:28](../evidence/20261219T212928Z-faulty-release/summary.md) | local | 0.097, 0.096 | 90 s | 18.8% | 6 of 6 |
+| [21:33:56](../evidence/20261219T213356Z-faulty-release/summary.md) | local | 0.110, 0.102 | 90 s | 18.9% | 6 of 6 |
+| [21:40:11](../evidence/20261219T214011Z-faulty-release/summary.md) | gitops | 0.128, 0.099 | 90 s | 19.8% | 6 of 6 |
 
 - **Detection (NFR-004, ≤ 5 min):** 90 s from the first ready canary pod to the abort in every run: the 1-minute initial delay, then two failed measurements 30 s apart (`failureLimit: 1`).
-- **Limited impact (NFR-005, about 20%):** 18.5–21.5% of requests reached the canary before the abort. One pod of five is 20%; Kubernetes balances connections, not requests, so the share varies a little.
-- **Containment:** after every abort, all running pods were on 1.0.1 and the stable 5xx ratio was 0 over the next 91 s.
-- **Service-wide guard:** `service-error-ratio` reached 0.008–0.015 while the canary failed, below its 0.02 limit. The canary's errors alone come close to it, so a faulty release with a higher error rate would trip the service guard too; either aborts.
+- **Limited impact (NFR-005, about 20%):** 18.8–19.8% of requests reached the canary before the abort. One pod of five is 20%; Kubernetes balances connections, not requests, so the share varies a little.
+- **Containment:** after every abort, all running pods were on 1.0.1 and the stable 5xx ratio was 0 over the next 91–92 s.
+- **Service-wide guard:** `service-error-ratio` reached 0.009–0.014 while the canary failed, below its 0.02 limit. The canary's errors alone come close to it, so a faulty release with a higher error rate would trip the service guard too; either aborts.
 
 ### Through the real pipeline (gitops run)
 
 | Time (UTC) | Event |
 |---|---|
-| 20:36:11 | [promote run 50151839701](https://github.com/mleager/CICD-Recovery/actions/runs/50151839701) started; `verify` passed in 30 s |
-| 20:37:28 | `production` approved; `open-pr` opened [PR 11](https://github.com/mleager/CICD-Recovery/pull/11) |
-| 20:38:46 | PR 11 merged (`de6d0bd`) after its `ci` run passed |
-| 20:39:31 – 20:39:40 | Argo CD synced `de6d0bd` |
-| 20:39:43 | First canary pod ready |
-| 20:40:43, 20:41:13 | `canary-error-ratio` failed (0.083, 0.096); the Rollout aborted |
-| 20:43:17 | Containment checked: 4 of 4 passed |
-| 20:50:45 | Revert [PR 12](https://github.com/mleager/CICD-Recovery/pull/12) merged (`24d5d8b`), opened by hand; milestone 8 automates it |
-| 20:52:31 – 20:52:42 | Argo CD synced the revert; Healthy on 1.0.1 at once, since 1.0.1 was still the stable ReplicaSet |
+| 21:41:37 | [promote run 50543270187](https://github.com/mleager/CICD-Recovery/actions/runs/50543270187) started; `verify` passed in 24 s |
+| 21:42:28 | `production` approved; `open-pr` opened [PR 23](https://github.com/mleager/CICD-Recovery/pull/23) |
+| 21:43:23 | PR 23 merged (`4a35df0`) after its `ci` run passed |
+| 21:44:49 – 21:44:58 | Argo CD synced `4a35df0` |
+| 21:45:00 | First canary pod ready |
+| 21:46:00, 21:46:30 | `canary-error-ratio` failed (0.128, 0.099); the Rollout aborted |
+| 21:46:40 | `deployment-events` opened revert [PR 24](https://github.com/mleager/CICD-Recovery/pull/24) (milestone 8) |
+| 21:58:27 | PR 24 merged (`2daff9e`) after its `ci` run was approved and passed |
+| 21:59:50 – 21:59:58 | Argo CD synced the revert; Healthy on 1.0.1 1 s later, since 1.0.1 was still the stable ReplicaSet |
 
-Until the revert merged, `main` named the bad digest and the Application stayed `Degraded` while stable pods served every request. The revert took 12 minutes because it waited for a person; the automatic revert PR (milestone 8) shortens that.
+Until the revert merged, `main` named the bad digest and the Application stayed `Degraded` while stable pods served every request. The revert PR opened on its own 10 s after the abort; only the merge waited for a person.
 
 ## Milestone 7: failing health checks
 
@@ -227,23 +229,23 @@ A configuration PR took the same path as any change: the same `ci` checks, then 
 
 ## Milestone 8: deployment events
 
-With a status-only token in the cluster (SEC-009), Argo CD posts a `deploy/production` commit status on every synced commit, and the `deployment-events` workflow records each one as a GitHub Deployment and opens a revert PR after a failure (FR-026, FR-027, FR-032; [ADR-0010](adr/0010-deployment-events-via-commit-statuses.md)). Two gitops runs on 2026-12-19 (UTC), one per scenario. Evidence, with the GitHub record in `github.json`: [faulty release](../evidence/20261219T003835Z-faulty-release/summary.md), [failing health](../evidence/20261219T005704Z-failing-health/summary.md).
+With a status-only token in the cluster (SEC-009), Argo CD posts a `deploy/production` commit status on every synced commit, and the `deployment-events` workflow records each one as a GitHub Deployment and opens a revert PR after a failure (FR-026, FR-027, FR-032; [ADR-0010](adr/0010-deployment-events-via-commit-statuses.md)). Two gitops runs on 2026-12-19 (UTC), one per scenario; the faulty-release one is milestone 6's gitops run, re-recorded with the renamed image. Evidence, with the GitHub record in `github.json`: [faulty release](../evidence/20261219T214011Z-faulty-release/summary.md), [failing health](../evidence/20261219T005704Z-failing-health/summary.md).
 
 | | Faulty release | Failing health |
 |---|---|---|
-| Change | [PR 18](https://github.com/mleager/CICD-Recovery/pull/18), `promote` of `ecom-cicd-errors` 1.0.0 | [PR 20](https://github.com/mleager/CICD-Recovery/pull/20), `databaseCAConfigMap: lab-untrusted-ca` |
-| Abort | `canary-error-ratio` 0.103, 0.094; 90 s after the canary was ready | Progress deadline; the canary was never ready and served no requests |
-| Statuses on the change | `pending` 00:43:26, `failure` 00:45:08 (same second as the abort) | `pending` 00:59:26, `failure` 01:04:36 |
-| Revert PR opened by `github-actions[bot]` | [PR 19](https://github.com/mleager/CICD-Recovery/pull/19), 15 s after the abort | [PR 21](https://github.com/mleager/CICD-Recovery/pull/21), 12 s after the abort |
-| Revert merged (by hand) | 4 min 46 s after it opened | 4 min 19 s after it opened |
-| Merge to `Healthy` | 28 s | 29 s |
-| Statuses on the revert | `pending`, then `success` 64 s after `Healthy` | `pending`, then `success` 65 s after `Healthy` |
+| Change | [PR 23](https://github.com/mleager/CICD-Recovery/pull/23), `promote` of `ecom-cicd-faulty-release` 1.0.0 | [PR 20](https://github.com/mleager/CICD-Recovery/pull/20), `databaseCAConfigMap: lab-untrusted-ca` |
+| Abort | `canary-error-ratio` 0.128, 0.099; 90 s after the canary was ready | Progress deadline; the canary was never ready and served no requests |
+| Statuses on the change | `pending` 21:44:50, `failure` 21:46:30 (same second as the abort) | `pending` 00:59:26, `failure` 01:04:36 |
+| Revert PR opened by `github-actions[bot]` | [PR 24](https://github.com/mleager/CICD-Recovery/pull/24), 10 s after the abort | [PR 21](https://github.com/mleager/CICD-Recovery/pull/21), 12 s after the abort |
+| Revert merged (by hand) | 11 min 47 s after it opened | 4 min 19 s after it opened |
+| Merge to `Healthy` | 92 s | 29 s |
+| Statuses on the revert | `pending`, then `success` 28 s after `Healthy` | `pending`, then `success` 65 s after `Healthy` |
 | GitHub Deployments | `in_progress` → `failure`; revert `in_progress` → `success` | Same |
 | Checks | 6 of 6 | 8 of 8 |
 
-- **No person was needed until the merge.** The abort, the failure status, the Deployment record and the revert PR all happened on their own within 15 s. The revert PR's `ci` run waits for **Approve workflows to run**, because it was opened with `GITHUB_TOKEN` ([ADR-0005](adr/0005-promotion-approval-and-gitops.md)).
+- **No person was needed until the merge.** The abort, the failure status, the Deployment record and the revert PR all happened on their own within 12 s. The revert PR's `ci` run waits for **Approve workflows to run**, because it was opened with `GITHUB_TOKEN` ([ADR-0005](adr/0005-promotion-approval-and-gitops.md)).
 - **The revert covers configuration too.** PR 21 reverted a values-only change, so the workflow reverts any change to the production values, not only `image.*` (ADR-0010, Update).
-- **Merge to `Healthy` is mostly Argo CD noticing the merge:** it polls GitHub every minute, and the sync itself took about 10 s. The stable ReplicaSet was still there, so no canary was needed.
-- **`success` arrives about a minute late,** as the spike found: the trigger waits 10 s after the sync and is then only checked at the next refresh. The export waits for the last Deployment's final status, so the bundles are complete. The faulty-release bundle was exported a second time from the saved run after adding that wait; its first export read the revert's Deployment 12 s before `success` was recorded.
-- **The scenario checks now count only this run's AnalysisRuns.** The same image always gives the same pod-template hash, and AnalysisRuns from earlier runs stay in the cluster: the faulty-release snapshot held five failed runs for that hash, four of them from earlier days. Both `check.sh` files now ignore runs created before the scenario started. Against the saved snapshots, the faulty-release assertion still holds (the run created at 00:43:38) and the failing-health one too (no run for its hash).
+- **Merge to `Healthy` is mostly Argo CD noticing the merge** (29–92 s): it polls GitHub rather than receiving a webhook, and the sync itself took about 10 s. The stable ReplicaSet was still there, so no canary was needed.
+- **`success` arrives up to a minute late** (28–65 s), as the spike found: the trigger waits 10 s after the sync and is then only checked at the next refresh. The export waits for the last Deployment's final status, so the bundles are complete.
+- **The scenario checks now count only this run's AnalysisRuns.** The same image always gives the same pod-template hash, and AnalysisRuns from earlier runs stay in the cluster: the first milestone 8 faulty-release snapshot (with `ecom-cicd-errors`) held five failed runs for that hash, four of them from earlier days. Both `check.sh` files now ignore runs created before the scenario started. Against the saved snapshots, the faulty-release assertion still held (the run created at 00:43:38) and the failing-health one too (no run for its hash).
 - **The first post with the real token** was a `success` on `a1f0a17`, the commit already deployed, when `lab-up` turned statuses on at 00:35:38; [run 50419187018](https://github.com/mleager/CICD-Recovery/actions/runs/50419187018) recorded it as a Deployment, so GitHub accepts Deployments for the protected `production` environment from the workflow.

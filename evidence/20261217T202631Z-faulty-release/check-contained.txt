@@ -1,5 +1,0 @@
-PASS  an AnalysisRun of the canary failed, with canary-error-ratio failing
-PASS  the Rollout aborted (status.abort is true)
-PASS  every running ecom pod runs the stable digest 85aef8f79e4e
-      stable 5xx ratio over 91 s after the abort: 0
-PASS  the stable 5xx ratio after the abort is below 0.01
