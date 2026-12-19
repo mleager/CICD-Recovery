@@ -7,7 +7,7 @@
 | Action | What it changes | Speed | Who does it |
 |---|---|---|---|
 | **Abort** | Running pods: the canary is scaled to 0 and stable takes all traffic | Seconds; automatic | Argo Rollouts, on a failed analysis or a missed deadline |
-| **App rollback** | Desired state: a revert PR restores the previous digest, and Argo CD rolls it out as a canary | Minutes; needs a merge | The `deployment-events` workflow opens the PR; you merge it |
+| **App rollback** | Desired state: a revert PR restores the previous production values. Argo CD syncs it; while the stable ReplicaSet still exists, the Rollout returns to it at once, without a canary | Minutes; needs a merge | The `deployment-events` workflow opens the PR; you merge it |
 | **Database recovery** | Schema or data: a forward repair migration, or a restore | Minutes to hours; may lose data | An operator; restores belong to Project 3 |
 
 An abort contains an incident, and an app rollback makes Git match reality again. **Neither touches the database.** A migration that ran in PreSync stays applied after an abort and after a revert. When rolling back gives the wrong result, it's almost always because someone assumed otherwise.
@@ -50,7 +50,7 @@ No migrations, so this is a plain app rollback.
 1. Confirm the abort: the Rollout is `Degraded` and the AnalysisRun shows `canary-error-ratio` failing.
 2. Confirm containment: stable error ratio is back at baseline, and every serving pod runs the stable digest (1.0.1).
 3. Run `make compat-check` against 1.0.1 (milestone 9). It is compatible (live schema 16).
-4. Merge the revert PR. Argo CD syncs, the PreSync migration applies nothing, and the Rollout returns to the stable ReplicaSet at once, without a canary: 11 s from sync to `Healthy` in the [gitops run](RESULTS.md#through-the-real-pipeline-gitops-run).
+4. Merge the revert PR, which the `deployment-events` workflow opens within seconds of the abort when statuses are on ([milestone 8](RESULTS.md#milestone-8-deployment-events)). Argo CD syncs, the PreSync migration applies nothing, and the Rollout returns to the stable ReplicaSet at once, without a canary: 11 s from sync to `Healthy` in the [gitops run](RESULTS.md#through-the-real-pipeline-gitops-run).
 5. Export the evidence, then write the postmortem: the cause is the data-dependent bug; the action item is a test with realistic catalog data (a recommendation for Ecom-Base).
 
 ### Failing health checks (configuration)
@@ -59,7 +59,7 @@ The bad change is in the values only, so this is a plain app rollback. Scenario:
 
 1. The canary pod is `Running` with no restarts but never ready: its events show `Readiness probe failed: HTTP probe failed with statuscode: 503`. The API doesn't say why (`/health/ready` returns only "Service is not ready"), but readiness checks only PostgreSQL, so look at what the change did to the database connection: here, the CA.
 2. The progress deadline aborts the rollout 300 s after the canary pod is created ("ReplicaSet … has timed out progressing"). The canary never received traffic, so the stable error ratio is unchanged; no analysis runs.
-3. Merge the revert PR. The Rollout returns to the stable ReplicaSet at once: 1 s from sync to `Healthy` in the [gitops run](RESULTS.md#milestone-7-failing-health-checks).
+3. Merge the revert PR. With deployment statuses on, the `deployment-events` workflow has already opened it ([milestone 8](RESULTS.md#milestone-8-deployment-events)). The Rollout returns to the stable ReplicaSet at once: 1 s from sync to `Healthy` in the [gitops run](RESULTS.md#milestone-7-failing-health-checks).
 
 This works because the broken dependency is one readiness rightly checks. Readiness should not check mail: a mail provider's outage would take every pod out of the Service. A mail-only misconfiguration would need a send-failure metric instead.
 
@@ -94,6 +94,17 @@ This is where rolling back goes wrong.
 | Promote `cicd-contract` | 18 | `cicd-expand` ✅; 1.0.0 ❌ (`breaks-below: 17` is declared, so the compatibility check refuses it) |
 
 The scenario rolls back once from expand to 1.0.0 to show that it's safe, then promotes expand again, then contract.
+
+## Status token
+
+Argo CD posts deployment statuses with a fine-grained token (SEC-009, [ADR-0010](adr/0010-deployment-events-via-commit-statuses.md)). Without it, statuses, Deployments and the automatic revert PR are off; aborts and every scenario still work, and you open revert PRs by hand.
+
+| Task | How |
+|---|---|
+| Create or renew | GitHub, Settings, Developer settings, Fine-grained tokens: only `CICD-Recovery`, **Commit statuses: Read and write**, 90 days or less. Regenerating an expired token keeps its settings |
+| Install | In your own terminal: `read -rs GITHUB_STATUS_TOKEN && export GITHUB_STATUS_TOKEN`, then `LAB_MODE=gitops make lab-up`, then `unset GITHUB_STATUS_TOKEN`. `lab-up` checks it with GitHub and stops if it is refused |
+| Notice it expired | No new `deploy/production` statuses after a merge. The notifications controller logs the 401 (`kubectl logs -n argocd deploy/argocd-notifications-controller`); the token is never logged |
+| Remove | Delete it on GitHub. In the lab, `make lab-down`, or delete `argocd-notifications-secret` and run `LAB_MODE=gitops make lab-up` |
 
 ## Lab database reset
 

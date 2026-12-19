@@ -97,7 +97,7 @@ Trigger: `on: status`. The workflow runs from `main` and returns at once unless 
 | State | Action | Permissions |
 |---|---|---|
 | `pending`, `success`, `error`, `failure` | Create or update the GitHub Deployment for that commit in the `production` environment, mapping the state | `deployments: write` |
-| `failure` | If the failing commit changed `image.*` and no open PR already reverts it: create branch `revert/<short sha>`, `git revert` the commit, open a PR labelled `rollback` that links the failed status and the run of the compatibility check. Its `ci` run waits for approval, as in `promote` | `contents: write`, `pull-requests: write` |
+| `failure` | If the failing commit changed `deploy/envs/production/values.yaml`, those values haven't changed on `main` since, and no `revert/<short sha>` branch exists: create that branch, `git revert` the commit (`-m 1` for a merge), and open a PR that names the failed status and shows the diff. Its `ci` run waits for approval, as in `promote`. The script is `scripts/deployment-event.sh`, a dry run outside Actions | `contents: write`, `pull-requests: write` |
 
 A revert PR is never merged automatically. You merge it after the compatibility check ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md)). In the lab that check needs cluster access, so it runs as `make compat-check` on the workstation, never in Actions (SEC-001).
 

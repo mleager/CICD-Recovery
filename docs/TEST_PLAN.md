@@ -28,7 +28,7 @@
 | FR-022 – FR-025 | Faulty-release and failing-health scenarios | Scenario |
 | FR-023 calibration | **Baseline stability:** 5 consecutive configuration-only rollouts of 1.0.0 (for example, changing a pod annotation) complete with no abort and no inconclusive result | Lab |
 | FR-023 inconclusive | Stop the traffic generator during a canary: the analysis becomes inconclusive and the rollout pauses, never promotes | Lab |
-| FR-026, FR-027 | After the faulty-release abort: a revert PR exists, references the failing status and restores the stable release (1.0.1) after merge | Scenario |
+| FR-026, FR-027 | After the faulty-release and failing-health aborts in gitops mode: a revert PR opened by the workflow exists, references the failing status and restores the stable release (1.0.1) after merge; `scripts/deployment-event.sh` dry runs cover the cases it must skip | Scenario |
 | FR-028, FR-029 | The dashboard shows non-zero canary and stable traffic during every scenario | Lab |
 | FR-030 – FR-032 | Each scenario's evidence folder contains every file in TECHNICAL_DESIGN.md's export table; GitHub shows the commit statuses and Deployments (gitops mode only) | Scenario |
 | FR-040, NFR-007 | `lab-up` from nothing, `lab-down`, then `docker ps -a`, `docker volume ls`, `docker network ls` show nothing from the lab | Lab |

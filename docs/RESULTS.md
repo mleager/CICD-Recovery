@@ -224,3 +224,26 @@ Each run: `make scenario-run SCENARIO=failing-health`, on 2026-12-18 (UTC). Evid
 | 23:15:25 – 23:15:36 | Argo CD synced the revert; Healthy on the stable ReplicaSet 1 s later |
 
 A configuration PR took the same path as any change: the same `ci` checks, then Argo CD, then a canary. Containment needed no one; only the revert waited for a person.
+
+## Milestone 8: deployment events
+
+With a status-only token in the cluster (SEC-009), Argo CD posts a `deploy/production` commit status on every synced commit, and the `deployment-events` workflow records each one as a GitHub Deployment and opens a revert PR after a failure (FR-026, FR-027, FR-032; [ADR-0010](adr/0010-deployment-events-via-commit-statuses.md)). Two gitops runs on 2026-12-19 (UTC), one per scenario. Evidence, with the GitHub record in `github.json`: [faulty release](../evidence/20261219T003835Z-faulty-release/summary.md), [failing health](../evidence/20261219T005704Z-failing-health/summary.md).
+
+| | Faulty release | Failing health |
+|---|---|---|
+| Change | [PR 18](https://github.com/mleager/CICD-Recovery/pull/18), `promote` of `ecom-cicd-errors` 1.0.0 | [PR 20](https://github.com/mleager/CICD-Recovery/pull/20), `databaseCAConfigMap: lab-untrusted-ca` |
+| Abort | `canary-error-ratio` 0.103, 0.094; 90 s after the canary was ready | Progress deadline; the canary was never ready and served no requests |
+| Statuses on the change | `pending` 00:43:26, `failure` 00:45:08 (same second as the abort) | `pending` 00:59:26, `failure` 01:04:36 |
+| Revert PR opened by `github-actions[bot]` | [PR 19](https://github.com/mleager/CICD-Recovery/pull/19), 15 s after the abort | [PR 21](https://github.com/mleager/CICD-Recovery/pull/21), 12 s after the abort |
+| Revert merged (by hand) | 4 min 46 s after it opened | 4 min 19 s after it opened |
+| Merge to `Healthy` | 28 s | 29 s |
+| Statuses on the revert | `pending`, then `success` 64 s after `Healthy` | `pending`, then `success` 65 s after `Healthy` |
+| GitHub Deployments | `in_progress` → `failure`; revert `in_progress` → `success` | Same |
+| Checks | 6 of 6 | 8 of 8 |
+
+- **No person was needed until the merge.** The abort, the failure status, the Deployment record and the revert PR all happened on their own within 15 s. The revert PR's `ci` run waits for **Approve workflows to run**, because it was opened with `GITHUB_TOKEN` ([ADR-0005](adr/0005-promotion-approval-and-gitops.md)).
+- **The revert covers configuration too.** PR 21 reverted a values-only change, so the workflow reverts any change to the production values, not only `image.*` (ADR-0010, Update).
+- **Merge to `Healthy` is mostly Argo CD noticing the merge:** it polls GitHub every minute, and the sync itself took about 10 s. The stable ReplicaSet was still there, so no canary was needed.
+- **`success` arrives about a minute late,** as the spike found: the trigger waits 10 s after the sync and is then only checked at the next refresh. The export waits for the last Deployment's final status, so the bundles are complete. The faulty-release bundle was exported a second time from the saved run after adding that wait; its first export read the revert's Deployment 12 s before `success` was recorded.
+- **The scenario checks now count only this run's AnalysisRuns.** The same image always gives the same pod-template hash, and AnalysisRuns from earlier runs stay in the cluster: the faulty-release snapshot held five failed runs for that hash, four of them from earlier days. Both `check.sh` files now ignore runs created before the scenario started. Against the saved snapshots, the faulty-release assertion still holds (the run created at 00:43:38) and the failing-health one too (no run for its hash).
+- **The first post with the real token** was a `success` on `a1f0a17`, the commit already deployed, when `lab-up` turned statuses on at 00:35:38; [run 50419187018](https://github.com/mleager/CICD-Recovery/actions/runs/50419187018) recorded it as a Deployment, so GitHub accepts Deployments for the protected `production` environment from the workflow.

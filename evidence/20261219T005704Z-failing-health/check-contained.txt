@@ -1,0 +1,9 @@
+      canary pods seen by kube-state-metrics: 1, most ever ready: 0
+PASS  no canary pod was ever ready (kube_pod_status_ready)
+      requests served by the canary: 0
+PASS  the canary served no requests
+PASS  the Rollout aborted at its progress deadline
+PASS  no AnalysisRun of the canary failed: the deadline, not analysis, stopped it
+PASS  every running ecom pod is on the stable template 7c94ff854b
+      stable 5xx ratio over the 425 s since the change: 0
+PASS  the stable 5xx ratio since the change is below 0.01
