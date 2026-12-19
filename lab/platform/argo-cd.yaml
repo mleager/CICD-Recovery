@@ -10,5 +10,11 @@ configs:
     # A merge reaches the cluster within about a minute, without a webhook.
     timeout.reconciliation: 60s
     timeout.reconciliation.jitter: 0s
+# lab-up owns the notifications ConfigMap and Secret (ADR-0010): they are only
+# filled in gitops mode with a status token.
 notifications:
   enabled: true
+  cm:
+    create: false
+  secret:
+    create: false

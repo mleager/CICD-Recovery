@@ -3,6 +3,11 @@
 #
 # LAB_MODE=local (the default) deploys the commit that is checked out here, from a
 # Git mirror in the cluster. LAB_MODE=gitops deploys main from GitHub.
+#
+# GITHUB_STATUS_TOKEN (gitops mode, optional) turns on deployment statuses
+# (ADR-0010, SEC-009): a fine-grained token for this repository with Commit
+# statuses: Read and write only. It is stored once in argocd-notifications-secret;
+# later runs without it keep the stored one.
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 source "$ROOT/scripts/lib/platform.sh"
@@ -125,6 +130,35 @@ install_ca() {
   info 'the lab CA is ready'
 }
 
+# install_notifications posts deployment statuses to GitHub (ADR-0010), only in
+# gitops mode and only with a token: local-mode commits exist only in the mirror.
+# The token goes through pipes, never through arguments, and is never printed.
+install_notifications() {
+  local secret=argocd-notifications-secret stored code
+  if [[ -n ${GITHUB_STATUS_TOKEN:-} ]]; then
+    [[ $LAB_MODE == gitops ]] || fail 'GITHUB_STATUS_TOKEN is only used in gitops mode: LAB_MODE=gitops make lab-up'
+    code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 --header @- \
+      https://api.github.com/repos/mleager/CICD-Recovery <<<"Authorization: Bearer $GITHUB_STATUS_TOKEN") || code=000
+    [[ $code == 200 ]] || fail "GitHub refused GITHUB_STATUS_TOKEN (HTTP $code): see ROLLBACK_PLAN.md, Status token"
+    printf '%s' "$GITHUB_STATUS_TOKEN" \
+      | jq --raw-input --slurp '{apiVersion: "v1", kind: "Secret", metadata: {namespace: "argocd", name: "argocd-notifications-secret"},
+          stringData: {"github-token": .}}' \
+      | lab_kubectl apply -f - >/dev/null
+  elif [[ -z $(lab_kubectl get secret "$secret" --namespace argocd --ignore-not-found --output name </dev/null) ]]; then
+    lab_kubectl create secret generic "$secret" --namespace argocd >/dev/null </dev/null
+  fi
+  stored=$(lab_kubectl get secret "$secret" --namespace argocd --output json </dev/null | jq 'has("data") and (.data | has("github-token"))')
+  if [[ $LAB_MODE == gitops && $stored == true ]]; then
+    lab_kubectl apply -f deploy/argocd/notifications.yaml >/dev/null </dev/null
+    info 'deployment statuses are on: Argo CD posts deploy/production to GitHub'
+  else
+    # An empty ConfigMap: the controller runs, with nothing to send.
+    lab_kubectl create configmap argocd-notifications-cm --namespace argocd --dry-run=client --output yaml </dev/null \
+      | lab_kubectl apply -f - >/dev/null
+    [[ $LAB_MODE == local ]] || info 'deployment statuses are off: set GITHUB_STATUS_TOKEN to turn them on (ADR-0010)'
+  fi
+}
+
 install_platform() {
   local release
   lab_kubectl apply -f lab/platform/namespaces.yaml >/dev/null </dev/null
@@ -132,6 +166,7 @@ install_platform() {
   for release in "${PLATFORM_RELEASES[@]}"; do
     install_release "$release"
     [[ $release != cert-manager ]] || install_ca
+    [[ $release != argo-cd ]] || install_notifications
   done
   # Grafana's sidecar loads every ConfigMap with this label.
   lab_kubectl create configmap lab-dashboards --namespace monitoring --from-file=lab/dashboards \

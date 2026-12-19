@@ -1,5 +1,5 @@
-# Reports every deployment to GitHub as a commit status (ADR-0010). Tested against
-# a local stand-in for GitHub; lab-up doesn't install it until milestone 8.
+# Reports every deployment to GitHub as a commit status (ADR-0010). lab-up applies
+# it in gitops mode when argocd-notifications-secret holds a github-token.
 apiVersion: v1
 kind: ConfigMap
 metadata:
