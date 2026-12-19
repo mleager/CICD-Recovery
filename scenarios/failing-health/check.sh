@@ -59,8 +59,10 @@ if [[ $phase == contained ]]; then
     jq -e '.items[0].status.abort == true' "$state/outcome-rollout.json" >/dev/null \
       && grep -qF 'has timed out progressing' <<<"$(field abort_message)"
   }
+  # Only AnalysisRuns of this run count, as in faulty-release.
   no_analysis_failed() {
-    jq -e --arg h "$canary_hash" 'all(.items[]; .metadata.labels["rollouts-pod-template-hash"] != $h or .status.phase != "Failed")' \
+    jq -e --arg h "$canary_hash" --arg since "$(field started_at)" 'all(.items[];
+      .metadata.labels["rollouts-pod-template-hash"] != $h or .metadata.creationTimestamp < $since or .status.phase != "Failed")' \
       "$state/outcome-analysisrun.json" >/dev/null
   }
   # The canary never took traffic, so the whole incident counts.

@@ -88,3 +88,13 @@ What milestone 8 must allow for:
 - **A `success` can be about a minute late** when the app is healthy within those 10 s, because the trigger is only checked again at the next refresh (53 s and 77 s in two tests).
 - **A commit can stay `pending`** if a newer one replaces it before it finishes.
 - **Lost statuses.** When GitHub answers 503, Argo CD tries 4 times over about 7 s, and tries again when the Application next changes. A `pending` was lost this way. When the token is rejected (401) it doesn't retry. Both appear only in the notifications controller's log, which never contained the token.
+
+## Update (2026-12-19): built in milestone 8
+
+| Point | As built |
+|---|---|
+| Which failures are reverted | Any commit that changed `deploy/envs/production/values.yaml`, not only `image.*`: a bad configuration needs the same revert (the failing-health scenario). The workflow skips a commit whose values have changed on `main` since, and refuses a revert that would touch any other file |
+| The token in the cluster | `lab-up` checks it against the repository before storing it and stops if GitHub refuses it, rather than warning. Later runs without `GITHUB_STATUS_TOKEN` keep the stored one. Statuses are only on in gitops mode, because local-mode commits exist only in the in-cluster mirror |
+| Posts to `api.github.com` | Confirmed: Argo CD posted every status of two gitops runs, and GitHub started the workflow for each ([RESULTS.md](../RESULTS.md#milestone-8-deployment-events)) |
+| Deployments in a protected environment | The workflow creates Deployments for `production`, which has a branch policy and a required reviewer: those rules apply to jobs, not to the Deployments API |
+| Label | The revert PR has no `rollback` label: `gh pr create` fails on a label that doesn't exist, and the title already says what it is |

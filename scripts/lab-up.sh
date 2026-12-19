@@ -145,7 +145,8 @@ install_notifications() {
           stringData: {"github-token": .}}' \
       | lab_kubectl apply -f - >/dev/null
   elif [[ -z $(lab_kubectl get secret "$secret" --namespace argocd --ignore-not-found --output name </dev/null) ]]; then
-    lab_kubectl create secret generic "$secret" --namespace argocd >/dev/null </dev/null
+    lab_kubectl create secret generic "$secret" --namespace argocd --dry-run=client --output yaml </dev/null \
+      | lab_kubectl apply -f - >/dev/null
   fi
   stored=$(lab_kubectl get secret "$secret" --namespace argocd --output json </dev/null | jq 'has("data") and (.data | has("github-token"))')
   if [[ $LAB_MODE == gitops && $stored == true ]]; then
