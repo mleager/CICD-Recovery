@@ -105,13 +105,7 @@ note_canary() {
 # repairs; nothing in this scenario changes the schema.
 reseed() {
   info 'reseeding the catalog'
-  lab_kubectl get job seed --namespace lab --output json </dev/null \
-    | jq 'del(.metadata | .uid, .resourceVersion, .creationTimestamp, .managedFields, .labels["controller-uid", "batch.kubernetes.io/controller-uid"])
-      | del(.status, .spec.selector)
-      | .spec.template.metadata.labels |= del(.["controller-uid", "batch.kubernetes.io/controller-uid", "job-name", "batch.kubernetes.io/job-name"])' \
-    | lab_kubectl replace --force --filename - >/dev/null
-  lab_kubectl wait job/seed --namespace lab --for=condition=Complete --timeout=180s </dev/null >/dev/null \
-    || fail 'the seed job did not complete: make rollout is no help here, see kubectl logs job/seed -n lab'
+  rerun_job lab seed 180 || fail 'the seed job did not complete: make rollout is no help here, see kubectl logs job/seed -n lab'
 }
 
 # edit_values FILE makes the change in a copy of the production values: for an

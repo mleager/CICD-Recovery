@@ -108,11 +108,13 @@ Argo CD posts deployment statuses with a fine-grained token (SEC-009, [ADR-0010]
 
 ## Lab database reset
 
-Variant schemas conflict with each other: two different migration 17s. `make lab-reset-db` restores the database to the baseline before each scenario:
-1. Scale the Rollout to 0.
-2. Drop and recreate the database.
-3. Run `db-bootstrap`.
-4. Sync the baseline release, which runs `migrate up` to 16. `main` must already name 1.0.0; the scenario scripts check this first.
-5. Seed the catalog again.
+Variant schemas conflict with each other: two different migration 17s. `make lab-reset-db` restores the database to the baseline, in both lab modes:
+1. Check that Git names `ecom-base`: the mirror's `main` in local mode, GitHub `main` in gitops mode. Otherwise it stops; in gitops mode, merge a revert first.
+2. Turn off Argo CD's automated sync and delete the Rollout.
+3. Drop and recreate the database, as the `postgres` system user inside the pod, then run `db-bootstrap` again.
+4. Sync the same revision: the PreSync Job runs `migrate up` to 16, and the new Rollout starts at full size. Automated sync is turned back on, also after a failure.
+5. Seed the catalog again and restart the traffic pods, whose guest sessions were in the old database.
+
+It took 38 s on the lab (2026-12-19).
 
 This is lab housekeeping, not a recovery procedure, and it is never part of a scenario's recovery steps.
