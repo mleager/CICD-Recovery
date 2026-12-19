@@ -1,0 +1,57 @@
+# Deployment events (FR-026, FR-027, FR-032; ADR-0010): Argo CD posts a
+# deploy/production commit status on every synced commit, with a token that can
+# only write statuses. This workflow records each one as a GitHub Deployment and,
+# after a failure, opens a revert PR, which goes through the same checks and is
+# merged by the maintainer. Event fields reach the script only through env.
+name: deployment-events
+
+on:
+  status:
+
+permissions: {}
+
+# Statuses for one commit are handled in order.
+concurrency:
+  group: deployment-events-${{ github.event.sha }}
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: github.event.context == 'deploy/production'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Record the Deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.sha }}
+          STATE: ${{ github.event.state }}
+          DESCRIPTION: ${{ github.event.description }}
+          ENVIRONMENT: production
+        run: scripts/deployment-event.sh record
+
+  revert:
+    if: github.event.context == 'deploy/production' && github.event.state == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Open the revert PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.sha }}
+          STATE: ${{ github.event.state }}
+          DESCRIPTION: ${{ github.event.description }}
+        run: scripts/deployment-event.sh revert
