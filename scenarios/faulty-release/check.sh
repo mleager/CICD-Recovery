@@ -35,9 +35,11 @@ pods_on_stable() {
 }
 
 if [[ $phase == contained ]]; then
+  # Only AnalysisRuns of this run count: the same image gives the same
+  # pod-template hash, and runs from earlier scenarios stay in the cluster.
   analysis_failed() {
-    jq -e --arg h "$(field canary_hash)" 'any(.items[];
-      .metadata.labels["rollouts-pod-template-hash"] == $h and .status.phase == "Failed"
+    jq -e --arg h "$(field canary_hash)" --arg since "$(field started_at)" 'any(.items[];
+      .metadata.labels["rollouts-pod-template-hash"] == $h and .metadata.creationTimestamp >= $since and .status.phase == "Failed"
       and any(.status.metricResults[]; .name == "canary-error-ratio" and .phase == "Failed"))' \
       "$state/outcome-analysisrun.json" >/dev/null
   }

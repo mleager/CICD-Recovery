@@ -257,7 +257,11 @@ if [[ $outcome != promoted ]]; then
     mirror_commit "$base_revision"
     wait_for_app "$base_revision" 900
   else
-    info 'Recover with a revert PR of the merged change, and merge it. Waiting up to 60 minutes.'
+    if [[ $(lab_kubectl get configmap argocd-notifications-cm --namespace argocd --output json </dev/null | jq '.data // {} | has("subscriptions")') == true ]]; then
+      info 'The deployment-events workflow opens a revert PR after the failure status: approve its ci run and merge it. Waiting up to 60 minutes.'
+    else
+      info 'Recover with a revert PR of the merged change, and merge it. Waiting up to 60 minutes.'
+    fi
     wait_for_template '==' 3600 || fail 'the revert never reached the Rollout'
   fi
   # Healthy on the stable pod template again.

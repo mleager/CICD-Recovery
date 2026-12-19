@@ -38,6 +38,38 @@ lab_kubectl get events --namespace ecom --output json </dev/null \
   | jq '[.items[] | {time: (.eventTime // .lastTimestamp // .firstTimestamp), type, reason,
       object: "\(.involvedObject.kind)/\(.involvedObject.name)", message, count}] | sort_by(.time)' >"$out/events.json"
 cp "$state"/check-*.txt "$out/" 2>/dev/null || true
+
+# --- GitHub record (gitops mode with deployment statuses; ADR-0010) ------------
+# What GitHub shows for each commit Argo CD synced in the window: its
+# deploy/production statuses, its Deployment's statuses and any automatic revert
+# PR. Read from the public API, without a token.
+github() { curl --silent --fail --max-time 20 --header 'Accept: application/vnd.github+json' "https://api.github.com/repos/mleager/CICD-Recovery/$1"; }
+if [[ $(field mode) == gitops && $(lab_kubectl get configmap argocd-notifications-cm --namespace argocd --output json </dev/null \
+  | jq '.data // {} | has("subscriptions")') == true ]]; then
+  mapfile -t revisions < <(jq -r --arg from "$(date -u -d "@$(($(seconds "$(field started_at)") - 60))" +%FT%TZ)" \
+    '[.history[]? | select(.deployedAt >= $from) | .revision] | unique[]' "$out/argocd-history.json")
+  # A success can be up to about a minute late (ADR-0010, spike result), and the
+  # workflow records it a few seconds after that: wait for the last synced
+  # commit's Deployment to have a final status.
+  if ((${#revisions[@]})); then
+    last=$(jq -r --arg from "$(date -u -d "@$(($(seconds "$(field started_at)") - 60))" +%FT%TZ)" \
+      '[.history[]? | select(.deployedAt >= $from)] | last | .revision' "$out/argocd-history.json")
+    for _ in $(seq 24); do
+      id=$(github "deployments?sha=$last&environment=production" | jq '.[0].id // empty')
+      [[ -n $id ]] && github "deployments/$id/statuses" | jq -e 'any(.[]; .state == "success" or .state == "failure" or .state == "error")' >/dev/null && break
+      sleep 5
+    done
+  fi
+  for sha in "${revisions[@]}"; do
+    statuses=$(github "commits/$sha/statuses" | jq '[.[] | select(.context == "deploy/production") | {state, description, created_at}] | sort_by(.created_at)')
+    deployment=$(github "deployments?sha=$sha&environment=production" | jq '.[0] // null | if . then {id, created_at} else null end')
+    deployment_statuses='[]'
+    [[ $deployment == null ]] || deployment_statuses=$(github "deployments/$(jq .id <<<"$deployment")/statuses" | jq '[.[] | {state, description, created_at}] | sort_by(.created_at)')
+    revert=$(github "pulls?state=all&head=mleager:revert/${sha:0:12}" | jq '.[0] // null | if . then {number, title, user: .user.login, created_at, merged_at, html_url} else null end')
+    jq -n --arg sha "$sha" --argjson s "$statuses" --argjson d "$deployment" --argjson ds "$deployment_statuses" --argjson r "$revert" \
+      '{sha: $sha, statuses: $s, deployment: (if $d then $d + {statuses: $ds} else null end), revert_pr: $r}'
+  done | jq -s . >"$out/github.json"
+fi
 cp "$state"/raw/*.log "$out/raw/" 2>/dev/null || true
 
 # --- Metrics -----------------------------------------------------------------
@@ -91,6 +123,11 @@ fi
   [[ -z $abort_at ]] || printf '%s\tthe Rollout aborted\n' "$abort_at"
   jq -r '.[] | select(.reason == "SuccessfulCreate" and (.object | startswith("Job/"))) | "\(.time)\t\(.object): \(.message)"' "$out/events.json"
   jq -r '.[] | select(.object == "Rollout/ecom" and .type == "Warning") | "\(.time)\tRollout \(.reason): \(.message)"' "$out/events.json"
+  [[ ! -f $out/github.json ]] || jq -r '.[] | .sha[0:7] as $c
+    | (.statuses[] | "\(.created_at)\tGitHub: deploy/production \(.state) on \($c)"),
+      (.deployment // empty | .statuses[] | "\(.created_at)\tGitHub: Deployment of \($c) \(.state)"),
+      (.revert_pr // empty | "\(.created_at)\tGitHub: revert PR #\(.number) opened by \(.user)",
+        (.merged_at // empty | "\(.)\tGitHub: revert PR merged"))' "$out/github.json"
 } | awk -F'\t' -v from="$(date -u -d "@$start" +%FT%TZ)" '$1 >= from' | sort | uniq \
   | awk -F'\t' 'BEGIN { print "| Time (UTC) | Event |"; print "|---|---|" } { printf "| %s | %s |\n", $1, $2 }' >"$out/timeline.md"
 
@@ -111,7 +148,7 @@ fi
   printf '\n## Checks\n\n```text\n'
   cat "$out"/check-*.txt 2>/dev/null || printf 'no check output\n'
   # shellcheck disable=SC2016 # the backticks are Markdown
-  printf '```\n\nFiles: `timeline.md`, `rollout.yaml`, `analysisruns.yaml`, `replicasets.yaml`, `argocd-history.json`, `events.json`, `metrics/`. Canary logs are in `raw/`, which is not committed.\n'
+  printf '```\n\nFiles: `timeline.md`, `rollout.yaml`, `analysisruns.yaml`, `replicasets.yaml`, `argocd-history.json`, `events.json`, `metrics/`, and in gitops mode `github.json`. Canary logs are in `raw/`, which is not committed.\n'
 } >"$out/summary.md"
 
 # --- SEC-005: no generated secret in the bundle -------------------------------
