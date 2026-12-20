@@ -1,0 +1,9 @@
+      live schema: 17
+PASS  the live schema is 17: the migration stayed applied after the abort
+PASS  an AnalysisRun of the canary failed, with service-error-ratio failing
+PASS  canary-error-ratio never failed: the canary worked
+PASS  the Rollout aborted (status.abort is true)
+      stable 5xx ratio over the 232 s since the migration: 0.9490543572182184
+PASS  the stable 5xx ratio since the migration is above 0.5
+      compat-check: probe: catalog_list: returned 500; probe: product_detail: no product id from the catalog list
+PASS  compat-check refused the stable release on schema 17
