@@ -118,6 +118,12 @@ image_schema() {
   printf '%s %s %s\n' "$latest" "$minimum" "$breaks"
 }
 
+# regctl runs the pinned regctl, for image digests and labels.
+regctl() {
+  docker run --rm --quiet --user "$(id -u):$(id -g)" -e HOME=/tmp \
+    -v "$ROOT:/repo:ro" -w /repo "$REGCTL_IMAGE" "$@"
+}
+
 # rerun_job NAMESPACE NAME SECONDS runs a completed Job again from its own spec
 # (the seed and db-bootstrap hooks are kept after they run) and waits for it.
 rerun_job() {

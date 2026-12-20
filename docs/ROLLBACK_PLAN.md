@@ -34,12 +34,13 @@ flowchart TD
 1. **Live schema.** It runs `migrate status` as a short-lived Job with the *currently deployed* image and the migrator role, and reads `version` from the summary line.
 2. **Target labels.** It reads the target image's `schema.minimum` and `schema.latest`. Release 1.0.0 has no labels, so its values come from a [fixed exception](PIPELINE_DESIGN.md#schema-labels).
 3. **Releases since the target.** It walks `git log` on `deploy/envs/production/values.yaml` back to the commit that last deployed the target. For every release deployed since then, it reads that image's `schema.breaks-below`.
-4. **Verdict.** The target is compatible when:
+4. **Labels verdict.** The labels say compatible when:
    - `target.minimum ≤ live`, so the release becomes ready at all; and
    - for every later release R that declares `breaks-below`: `target.latest ≥ R.breaks-below`, so no later migration removed something the target needs.
-5. **Output.** It prints the verdict and the reasoning as JSON. The revert PR links the result.
+5. **Live probe.** It starts one pod of the target with the deployed configuration, labelled `compat-probe` so the Service never sends it traffic, and calls it through the API server's pod proxy: `/health/ready`, the catalog list and one product. The pod is deleted afterwards.
+6. **Output.** Compatible only when the labels and the probe both say so. It prints the verdict, the reasons and notes as JSON, and keeps a copy in `.cache/compat-check/`.
 
-The check is only as good as the `breaks-below` declarations. An undeclared contract migration passes the check. That gap is the unsafe-migration scenario, and the reason the service-wide error guard exists.
+**Update (2026-12-19):** the labels are only as good as the `breaks-below` declarations, and an undeclared contract migration passes them. The probe was added for that case. With migration 17 applied by hand, 1.0.1 passed the labels and its pod became ready, because readiness only compares schema numbers, but the catalog list returned 500, so the verdict was incompatible. A release whose image can no longer be read (a deleted package) is listed in the notes, and the probe covers it.
 
 ## Runbooks per scenario
 
