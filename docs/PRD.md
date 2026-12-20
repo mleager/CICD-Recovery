@@ -28,7 +28,7 @@
 | FR-012 | After approval, the workflow opens a pull request that changes only the environment's image values (repository, version, digest, variant). The PR body carries the verification summary and the approver. | Must | 5 |
 | FR-013 | Pull requests must pass required checks before merge: chart rendering, schema validation, lint, and a policy check that every image is pinned by digest. | Must | 5 |
 | FR-014 | A configuration-only change (no new image) goes through the same pull request path and checks. | Must | 5 |
-| FR-015 | Promotion refuses an image whose declared `schema.breaks-below` is higher than the `schema.latest` of the release now deployed. A contract migration can't ship before the release that tolerates it ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#compatibility-check)). | Should | 9 |
+| FR-015 | Promotion refuses an image whose declared `schema.breaks-below` is higher than the `schema.latest` of the release now deployed. A contract migration can't ship before the release that tolerates it. It also refuses an image whose `schema.latest` is below the deployed release's `schema.breaks-below`: a promotion that rolls back past a contract ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#compatibility-check)). | Should | 9 |
 | FR-016 | `make compat-check` decides whether a rollback target works on the live schema, using image schema labels and the deployment history in Git. | Must | 9 |
 
 ### Deploy and observe

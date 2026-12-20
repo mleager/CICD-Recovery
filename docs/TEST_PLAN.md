@@ -21,7 +21,7 @@
 | FR-010 negative cases | `promote` with: a wrong digest for the tag; a tag-only input; an image without attestation (1.0.0); a mismatched variant label. Each stops in `verify` with a clear message | Pipeline |
 | FR-011 – FR-013 | `promote` with a valid variant: pauses for approval; after approval opens a PR touching only `image.*`; the PR's `ci` run starts once approved, and its checks are required | Pipeline |
 | FR-014 | A configuration PR runs the same checks and deploys as a canary | Scenario (failing health) |
-| FR-015 | `promote` with `cicd-contract` while 1.0.0 is deployed is refused; while `cicd-expand` is deployed it passes | Pipeline |
+| FR-015 | `promote` with `cicd-contract` while 1.0.1 is deployed is refused; while `cicd-expand` is deployed it passes. `promote-verify` with 1.0.1 while `cicd-contract` is deployed is refused | Pipeline; the last case locally, with `values.yaml` changed in a scratch worktree |
 | FR-016 | `compat-check` returns the verdicts of the compatibility matrix in [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md#compatibility-matrix-release--schema) for each cell the scenarios reach | Scenario |
 | FR-020 | A manual `kubectl edit` of the Rollout is reverted by self-heal within one polling interval | Lab |
 | FR-021 | A variant with a failing migration (`migrate` exits 1) leaves the Rollout untouched and the sync `Failed` | Lab (one-off negative test) |
