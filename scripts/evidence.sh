@@ -38,6 +38,7 @@ lab_kubectl get events --namespace ecom --output json </dev/null \
   | jq '[.items[] | {time: (.eventTime // .lastTimestamp // .firstTimestamp), type, reason,
       object: "\(.involvedObject.kind)/\(.involvedObject.name)", message, count}] | sort_by(.time)' >"$out/events.json"
 cp "$state"/check-*.txt "$out/" 2>/dev/null || true
+cp "$state"/compat-check.json "$out/" 2>/dev/null || true
 
 # --- GitHub record (gitops mode with deployment statuses; ADR-0010) ------------
 # What GitHub shows for each commit Argo CD synced in the window: its
@@ -115,7 +116,11 @@ fi
     (.canary_ready_at // empty | "\(.)\tfirst canary pod ready"),
     "\(.outcome_at)\toutcome seen: \(.outcome)",
     "\(.contained_at)\tcontainment checked",
-    (.recovered_at // empty | "\(.)\trecovered: Healthy on the stable release")' "$state/state.json"
+    (.compat_checked_at // empty | "\(.)\tcompat-check of the stable release done"),
+    (.revert_closed_at // empty | "\(.)\tautomatic revert PR closed unmerged"),
+    (.roll_forward_at // empty | "\(.)\troll forward: retry and promote --full"),
+    (.recovery as $r | .recovered_at // empty
+      | "\(.)\trecovered: Healthy on \(if $r == "roll-forward" then "the new release" else "the stable release" end)")' "$state/state.json"
   jq -r '.history[]?
     | "\(.deployStartedAt)\tArgo CD sync of \(.revision[0:7]) started", "\(.deployedAt)\tArgo CD sync of \(.revision[0:7]) finished"' "$out/argocd-history.json"
   jq -r '.items[] | .status.metricResults[]? as $m | $m.measurements[]?

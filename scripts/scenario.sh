@@ -18,6 +18,16 @@
 # The rollout is followed by its pod-template hash, so both work the same way.
 # check.sh is called with "contained" after the outcome and "recovered" after
 # recovery.
+#
+# Optional, in run.sh:
+#   RECOVERY=roll-forward  instead of a rollback (ROLLBACK_PLAN.md, Unsafe
+#                          migration): compat-check runs against the stable
+#                          release first and must say incompatible; in gitops
+#                          mode you close the automatic revert PR unmerged. Then
+#                          the aborted Rollout is retried and promoted fully.
+#   RESET_DB=true          after the evidence, put the lab back on the baseline
+#                          release and run lab-reset-db (lab housekeeping, not
+#                          part of the recovery).
 # State, snapshots and canary logs go to .cache/scenario/NAME/.
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
@@ -27,6 +37,7 @@ name=${1:-}
 dir=$ROOT/scenarios/$name
 [[ $name =~ ^[a-z0-9-]+$ && -f $dir/run.sh ]] || fail "usage: scenario.sh <name>, one of: $(find "$ROOT/scenarios" -mindepth 2 -maxdepth 2 -name run.sh -printf '%h\n' | xargs -n1 basename | sort | xargs)"
 TARGET_REPOSITORY='' TARGET_VERSION='' TARGET_DIGEST='' CONFIG_KEY='' CONFIG_VALUE='' EXPECTED_OUTCOME=''
+RECOVERY=rollback RESET_DB=false
 # shellcheck source=/dev/null
 source "$dir/run.sh"
 if [[ -n $TARGET_REPOSITORY && -z $CONFIG_KEY && $TARGET_REPOSITORY =~ ^ghcr\.io/mleager/ecom-[a-z0-9-]+$
@@ -38,6 +49,9 @@ else
   fail "$dir/run.sh must set TARGET_REPOSITORY, TARGET_VERSION and TARGET_DIGEST, or CONFIG_KEY and CONFIG_VALUE"
 fi
 [[ $EXPECTED_OUTCOME =~ ^(aborted|promoted)$ ]] || fail "$dir/run.sh must set EXPECTED_OUTCOME to aborted or promoted"
+[[ $RECOVERY == rollback || ($RECOVERY == roll-forward && $kind == image && $EXPECTED_OUTCOME == aborted) ]] \
+  || fail "$dir/run.sh: RECOVERY is rollback, or roll-forward for an image that is expected to abort"
+[[ $RESET_DB == true || $RESET_DB == false ]] || fail "$dir/run.sh: RESET_DB is true or false"
 target_variant=${TARGET_REPOSITORY##*/ecom-}
 
 # How long the stable pods are watched after an abort before "contained" is
@@ -102,7 +116,7 @@ note_canary() {
 
 # reseed runs the catalog seed again, so the lab data the scenario counts on is
 # there (8 long descriptions among 42 visible products). It only adds or
-# repairs; nothing in this scenario changes the schema.
+# repairs.
 reseed() {
   info 'reseeding the catalog'
   rerun_job lab seed 180 || fail 'the seed job did not complete: make rollout is no help here, see kubectl logs job/seed -n lab'
@@ -182,6 +196,100 @@ follow() {
   printf '%s\n' "${outcome:-timeout}"
 }
 
+# github PATH reads the repository from the public API, without a token, as
+# evidence.sh does. Unauthenticated calls are limited to 60 an hour.
+github() { curl --silent --fail --max-time 20 --header 'Accept: application/vnd.github+json' "https://api.github.com/repos/mleager/CICD-Recovery/$1"; }
+
+# decide_roll_forward asks compat-check whether the rollback target, the stable
+# release, works on the live schema. Rolling forward is only right when it
+# doesn't. In gitops mode the automatic revert PR is then closed unmerged: its
+# merge would deploy the stable release onto a schema it can't read.
+decide_roll_forward() {
+  local verdict=0 revision branch pr deadline=$((SECONDS + 3600))
+  info "compat-check: can ${base_repository##*/} run on the live schema?"
+  "$ROOT/scripts/compat-check.sh" "$base_repository@$base_digest" >"$state/compat-check.json" || verdict=$?
+  ((verdict != 2)) || fail 'compat-check could not run'
+  record compat_checked_at "$(now)"
+  if ((verdict == 0)); then
+    info 'compat-check says the stable release is compatible: this calls for a rollback, not a roll forward'
+    return 1
+  fi
+  info "compat-check says incompatible: $(jq -r '.reasons | join("; ")' "$state/compat-check.json")"
+  [[ $mode == gitops ]] || return 0
+  revision=$(lab_kubectl get application ecom --namespace argocd --output jsonpath='{.status.sync.revision}' </dev/null)
+  branch=revert/${revision:0:12}
+  info "Close the automatic revert PR (branch $branch) without merging it. Checking every 90 s, for up to 60 minutes."
+  while ((SECONDS < deadline)); do
+    pr=$(github "pulls?state=all&head=mleager:$branch" | jq -c '.[0] // empty') || pr=''
+    if [[ -n $pr ]]; then
+      [[ -n $(field revert_pr) ]] || { record revert_pr "$(jq -r .number <<<"$pr")"; info "revert PR: $(jq -r .html_url <<<"$pr")"; }
+      [[ $(jq -r .merged_at <<<"$pr") == null ]] || fail "revert PR #$(jq -r .number <<<"$pr") was merged: run make lab-reset-db once the lab settles"
+      if [[ $(jq -r .state <<<"$pr") == closed ]]; then
+        record revert_closed_at "$(jq -r .closed_at <<<"$pr")"
+        info "revert PR #$(field revert_pr) is closed, unmerged"
+        return 0
+      fi
+    fi
+    sleep 90
+  done
+  fail "revert PR on $branch was not closed within 60 minutes"
+}
+
+# roll_forward is the runbook's operator override: retry the aborted Rollout,
+# and at once promote it fully, past the remaining steps and the analysis, which
+# would otherwise abort it again on the broken stable pods. It waits until every
+# pod runs the new release.
+roll_forward() {
+  local deadline=$((SECONDS + 600))
+  info 'rolling forward: kubectl argo rollouts retry, then promote --full'
+  record roll_forward_at "$(now)"
+  lab_rollouts --namespace ecom retry rollout ecom </dev/null >/dev/null
+  lab_rollouts --namespace ecom promote ecom --full </dev/null >/dev/null
+  until [[ $(rollout_json | jq -r --arg h "$stable_hash" --arg d "$TARGET_DIGEST" '.status.phase == "Healthy"
+    and .status.stableRS == .status.currentPodHash and .status.currentPodHash != $h
+    and any(.spec.template.spec.containers[].image; endswith($d))') == true ]]; do
+    ((SECONDS < deadline)) || fail 'the Rollout did not become Healthy on the new release'
+    sleep 5
+  done
+}
+
+# restore_baseline puts the lab back on the release it started with, schema
+# included, for the next scenario. Automated sync is off while Git changes, so
+# Argo CD never deploys the stable release onto the new schema; lab-reset-db
+# then syncs it onto an empty database and turns automated sync back on.
+restore_baseline() {
+  local automated url deadline=$((SECONDS + 3600))
+  automated=$(lab_kubectl get application ecom --namespace argocd --output json </dev/null | jq -c '.spec.syncPolicy.automated // empty')
+  [[ -n $automated ]] || fail 'automated sync is off: run make lab-up'
+  # shellcheck disable=SC2329 # called by the trap
+  restore_sync() {
+    lab_kubectl patch application ecom --namespace argocd --type merge \
+      --patch "{\"spec\":{\"syncPolicy\":{\"automated\":$automated}}}" >/dev/null </dev/null || true
+    printf 'WARNING: the baseline was not restored; the database may be ahead of Git: run make lab-reset-db\n' >&2
+  }
+  trap restore_sync EXIT
+  lab_kubectl patch application ecom --namespace argocd --type merge \
+    --patch '{"spec":{"syncPolicy":{"automated":null}}}' >/dev/null </dev/null
+  info 'restoring the baseline (not part of the recovery): automated sync is off'
+  if [[ $mode == local ]]; then
+    mirror_commit "$base_revision"
+  else
+    url=$(lab_kubectl get application ecom --namespace argocd --output jsonpath='{.spec.source.repoURL}' </dev/null)
+    if [[ -n $(field revert_pr) ]]; then
+      info "Reopen revert PR #$(field revert_pr), approve its ci run and merge it, so GitHub main names ecom-base again. Waiting up to 60 minutes."
+    else
+      info 'Merge a revert of the promotion, so GitHub main names ecom-base again. Waiting up to 60 minutes.'
+    fi
+    until GIT_TERMINAL_PROMPT=0 git -C "$ROOT" fetch --quiet "$url" main \
+      && git -C "$ROOT" show "FETCH_HEAD:$values" | grep -qx '  repository: ghcr.io/mleager/ecom-base'; do
+      ((SECONDS < deadline)) || fail 'GitHub main did not name ecom-base within 60 minutes'
+      sleep 30
+    done
+  fi
+  LAB_RESET_AUTOMATED=$automated "$ROOT/scripts/lab-reset-db.sh"
+  trap - EXIT
+}
+
 # --- Preconditions -----------------------------------------------------------
 app=$(lab_kubectl get application ecom --namespace argocd --output json </dev/null) || fail 'no lab: run make lab-up first'
 mode=gitops
@@ -194,6 +302,7 @@ if [[ $mode == local && $base_revision != "$(git -C "$ROOT" rev-parse HEAD)" ]];
 fi
 rollout=$(rollout_json)
 base_digest=$(template_digest "$rollout")
+base_repository=$(jq -r '[.spec.template.spec.containers[].image | select(startswith("ghcr.io/mleager/ecom-"))][0] | split("@")[0] | split(":")[0]' <<<"$rollout")
 stable_hash=$(jq -r .status.stableRS <<<"$rollout")
 [[ $(jq -r '.status.phase' <<<"$rollout") == Healthy ]] || fail 'the Rollout is not Healthy'
 if [[ $kind == image ]]; then
@@ -206,10 +315,10 @@ rm -rf "$state"
 mkdir -p "$state/raw"
 jq -n --arg n "$name" --arg m "$mode" --arg r "$base_revision" --arg b "$base_digest" --arg sh "$stable_hash" \
   --arg k "$kind" --arg c "$change" --arg tr "$TARGET_REPOSITORY" --arg tv "$TARGET_VERSION" --arg td "$TARGET_DIGEST" \
-  --arg ck "$CONFIG_KEY" --arg cv "$CONFIG_VALUE" --arg e "$EXPECTED_OUTCOME" --arg t "$(now)" \
+  --arg ck "$CONFIG_KEY" --arg cv "$CONFIG_VALUE" --arg e "$EXPECTED_OUTCOME" --arg rc "$RECOVERY" --arg t "$(now)" \
   '{scenario: $n, mode: $m, base_revision: $r, base_digest: $b, stable_hash: $sh, kind: $k, change: $c}
     + if $k == "image" then {target_repository: $tr, target_version: $tv, target_digest: $td} else {config_key: $ck, config_value: $cv} end
-    + {expected_outcome: $e, started_at: $t}' >"$state/state.json"
+    + {expected_outcome: $e, recovery: $rc, started_at: $t}' >"$state/state.json"
 info "scenario $name in $mode mode; stable runs $base_digest"
 
 # --- Stage -------------------------------------------------------------------
@@ -238,6 +347,10 @@ status=0
 if [[ $outcome == aborted ]]; then
   info "watching the stable pods for $CONTAINMENT_SECONDS s"
   sleep "$CONTAINMENT_SECONDS"
+  if [[ $RECOVERY == roll-forward ]] && ! decide_roll_forward; then
+    status=1 RECOVERY=rollback
+    record recovery rollback
+  fi
 fi
 record contained_at "$(now)"
 if [[ -x $dir/check.sh ]]; then
@@ -245,7 +358,16 @@ if [[ -x $dir/check.sh ]]; then
 fi
 
 # --- Recover -----------------------------------------------------------------
-if [[ $outcome != promoted ]]; then
+if [[ $outcome != promoted && $RECOVERY == roll-forward ]]; then
+  roll_forward
+  record recovered_at "$(now)"
+  info "watching the new release for $CONTAINMENT_SECONDS s"
+  sleep "$CONTAINMENT_SECONDS"
+  snapshot recovered
+  if [[ -x $dir/check.sh ]]; then
+    "$dir/check.sh" recovered | tee "$state/check-recovered.txt" || status=1
+  fi
+elif [[ $outcome != promoted ]]; then
   if [[ $mode == local ]]; then
     info "recovering: the mirror's main goes back to ${base_revision:0:7}"
     mirror_commit "$base_revision"
@@ -276,5 +398,6 @@ record finished_at "$(now)"
 if [[ -x $ROOT/scripts/evidence.sh ]]; then
   "$ROOT/scripts/evidence.sh" "$name" || status=1
 fi
+[[ $RESET_DB == false ]] || restore_baseline
 ((status == 0)) || fail "scenario $name: the expected outcome did not happen; see $state"
 info "scenario $name passed ($outcome)"

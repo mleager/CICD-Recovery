@@ -42,7 +42,9 @@ fi
 info "resetting the database to ecom-base $version (${revision:0:7}, $mode mode)"
 
 # --- 2. Stop Argo CD and the app ------------------------------------------------
-automated=$(lab_kubectl get application ecom --namespace argocd --output json </dev/null | jq --compact-output '.spec.syncPolicy.automated // empty')
+# scenario.sh turns automated sync off before Git changes, and passes the
+# setting to restore in LAB_RESET_AUTOMATED.
+automated=${LAB_RESET_AUTOMATED:-$(lab_kubectl get application ecom --namespace argocd --output json </dev/null | jq --compact-output '.spec.syncPolicy.automated // empty')}
 [[ -n $automated ]] || fail 'automated sync is already off: was an earlier reset interrupted? Run make lab-up to restore it'
 restore_sync() {
   lab_kubectl patch application ecom --namespace argocd --type merge \
