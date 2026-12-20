@@ -23,7 +23,7 @@ Every incident here is a deliberate simulation in a local kind cluster.
 |---|---|---|
 | Faulty release | `ecom-cicd-faulty-release` variant image | Analysis fails and the rollout aborts automatically |
 | Failing health checks | A configuration change: the wrong database CA | The canary never becomes ready and the progress deadline aborts |
-| Unsafe migration | `ecom-cicd-migration` variant image | Rolling back the code doesn't help; the recovery is operational |
+| Unsafe migration | `ecom-cicd-unsafe-migration` variant image | Rolling back the code doesn't help; the recovery is operational |
 | Expand and contract | `ecom-cicd-expand`, then `ecom-cicd-contract` | The schema changes with no errors, and rolling back stays safe |
 
 ## Run the lab

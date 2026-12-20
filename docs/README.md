@@ -17,6 +17,7 @@
 | [TEST_PLAN.md](TEST_PLAN.md) | Each requirement mapped to its verification; scenario checks |
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Eleven milestones and their order |
 | [adr/](adr/) | The decisions and their alternatives |
+| [postmortems/](postmortems/) | Write-ups of the simulated incidents: [unsafe migration](postmortems/2026-12-20-unsafe-migration.md) |
 
 ## Decisions
 

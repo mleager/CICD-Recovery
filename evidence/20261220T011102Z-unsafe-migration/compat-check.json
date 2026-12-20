@@ -1,0 +1,45 @@
+{
+  "checked_at": "2026-12-20T01:15:52Z",
+  "target": "ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889",
+  "deployed": "ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889",
+  "deployed_revision": "e05e40de4ae99393e987405c5508cb9072faa9c3",
+  "live_schema": 17,
+  "target_schema": {
+    "latest": 16,
+    "minimum": 16
+  },
+  "target_in_history": true,
+  "releases_since_target": [
+    {
+      "image": "ecom-cicd-unsafe-migration 1.0.0",
+      "digest": "sha256:158a9ab9894bb3d52794863b43b90b9d746f7d88af5dcf38c3c49a4f496d61af",
+      "commit": "e05e40d",
+      "labels_readable": true,
+      "breaks_below": null
+    }
+  ],
+  "labels_compatible": true,
+  "probe": {
+    "ready": {
+      "ok": true,
+      "detail": "returned 200"
+    },
+    "catalog_list": {
+      "ok": false,
+      "detail": "returned 500"
+    },
+    "product_detail": {
+      "ok": false,
+      "detail": "no product id from the catalog list"
+    },
+    "pod_ready": true
+  },
+  "compatible": false,
+  "reasons": [
+    "probe: catalog_list: returned 500",
+    "probe: product_detail: no product id from the catalog list"
+  ],
+  "notes": [
+    "a later release that declares no breaks-below is trusted by the labels; only the probe tests it"
+  ]
+}

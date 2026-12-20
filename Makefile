@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 SHELL := /usr/bin/env bash
 
-.PHONY: help test lint render policy analysis-queries promote-verify lab-limits lab-up lab-down ui rollout
+.PHONY: help test lint render policy analysis-queries promote-verify lab-limits lab-up lab-down lab-reset-db compat-check ui rollout scenario-run
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-17s %s\n", $$1, $$2}'
@@ -34,6 +34,12 @@ lab-up: ## Create the lab (safe to run again)
 
 lab-down: ## Delete the lab and check that nothing is left
 	@scripts/lab-down.sh
+
+lab-reset-db: ## Put the database back to the baseline release (deletes all data)
+	@scripts/lab-reset-db.sh
+
+compat-check: ## Can a rollback target run on the live schema? TARGET=ecom-base@sha256:…
+	@scripts/compat-check.sh "$(TARGET)"
 
 ui: ## Open Argo CD, Grafana, Prometheus and Mailpit on localhost until Ctrl+C
 	@scripts/lab-ui.sh

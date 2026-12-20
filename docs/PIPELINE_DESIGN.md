@@ -42,7 +42,7 @@ The rollback compatibility check ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#compatibil
 | `io.github.mleager.ecom.schema.minimum` | The oldest schema the build runs against | The `MinSchemaVersion` constant |
 | `io.github.mleager.ecom.schema.breaks-below` | After this release's migrations, releases whose `schema.latest` is below this number stop working. Absent for expand-only releases | The tag trailer `Schema-Breaks-Below:`, which the release author declares |
 
-`breaks-below` is a human declaration, and a missing one is exactly how the unsafe-migration incident happens. The `cicd-migration` variant is published **without** it, on purpose, as a careless release would be. Its postmortem decides whether Ecom-Base CI should then require the trailer whenever a migration drops or renames something.
+`breaks-below` is a human declaration, and a missing one is exactly how the unsafe-migration incident happens. The `cicd-unsafe-migration` variant is published **without** it, on purpose, as a careless release would be. Its [postmortem](postmortems/2026-12-20-unsafe-migration.md#action-items) proposes that Ecom-Base CI fail a release tag whose new migrations drop or rename a column or table unless it has the trailer; that is an Ecom-Base change, not made here.
 
 Release 1.0.0 was published before these labels existed. `promote` and `compat-check` need its values, so they carry one exception, keyed by its digest: `latest` 16, `minimum` 16, from Ecom-Base's `docs/RELEASE.md`. Any other image without the labels is refused.
 
@@ -97,7 +97,7 @@ Trigger: `on: status`. The workflow runs from `main` and returns at once unless 
 | State | Action | Permissions |
 |---|---|---|
 | `pending`, `success`, `error`, `failure` | Create or update the GitHub Deployment for that commit in the `production` environment, mapping the state | `deployments: write` |
-| `failure` | If the failing commit changed `deploy/envs/production/values.yaml`, those values haven't changed on `main` since, and no `revert/<short sha>` branch exists: create that branch, `git revert` the commit (`-m 1` for a merge), and open a PR that names the failed status and shows the diff. Its `ci` run waits for approval, as in `promote`. The script is `scripts/deployment-event.sh`, a dry run outside Actions | `contents: write`, `pull-requests: write` |
+| `failure` | If the failing commit changed `deploy/envs/production/values.yaml`, those values haven't changed on `main` since, and no `revert/<short sha>` branch exists: create that branch, `git revert` the commit (`-m 1` for a merge), and open a PR that names the failed status and shows the diff. The PR also says whether the failed release applied migrations, from both images' `schema.latest` labels, and when it did, warns that merging deploys the previous release onto the new schema and gives the `make compat-check` command to run first. Its `ci` run waits for approval, as in `promote`. The script is `scripts/deployment-event.sh`, a dry run outside Actions | `contents: write`, `pull-requests: write` |
 
 A revert PR is never merged automatically. You merge it after the compatibility check ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md)). In the lab that check needs cluster access, so it runs as `make compat-check` on the workstation, never in Actions (SEC-001).
 

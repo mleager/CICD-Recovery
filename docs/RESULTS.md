@@ -249,3 +249,42 @@ With a status-only token in the cluster (SEC-009), Argo CD posts a `deploy/produ
 - **`success` arrives up to a minute late** (28–65 s), as the spike found: the trigger waits 10 s after the sync and is then only checked at the next refresh. The export waits for the last Deployment's final status, so the bundles are complete.
 - **The scenario checks now count only this run's AnalysisRuns.** The same image always gives the same pod-template hash, and AnalysisRuns from earlier runs stay in the cluster: the first milestone 8 faulty-release snapshot (with `ecom-cicd-errors`) held five failed runs for that hash, four of them from earlier days. Both `check.sh` files now ignore runs created before the scenario started. Against the saved snapshots, the faulty-release assertion still held (the run created at 00:43:38) and the failing-health one too (no run for its hash).
 - **The first post with the real token** was a `success` on `a1f0a17`, the commit already deployed, when `lab-up` turned statuses on at 00:35:38; [run 50419187018](https://github.com/mleager/CICD-Recovery/actions/runs/50419187018) recorded it as a Deployment, so GitHub accepts Deployments for the protected `production` environment from the workflow.
+
+## Milestone 9: unsafe migration
+
+The `cicd-unsafe-migration` variant (FR-043) was published from `variant/cicd-unsafe-migration`, branched from `base-v1.0.1`: [run 50546339595](https://github.com/mleager/Ecom-Base/actions/runs/50546339595) passed the unchanged test suite and published `ghcr.io/mleager/ecom-cicd-unsafe-migration:1.0.0@sha256:158a9ab9…`. Migration 17 renames `products.image_url` to `image_location` in one step, with `MinSchemaVersion` 17 and no `breaks-below`, so `make promote-verify` and the contract guard (FR-015) passed it. The API's JSON is unchanged. The incident is written up in the [postmortem](postmortems/2026-12-20-unsafe-migration.md).
+
+### Three runs (FR-016, FR-043, NFR-004, NFR-005)
+
+Each run: `make scenario-run SCENARIO=unsafe-migration`, on 2026-12-20 (UTC). Evidence in [`evidence/`](../evidence/), with the `compat-check` verdict in `compat-check.json`.
+
+| Run | Mode | `service-error-ratio` (both failed) | Detection | Canary share before the abort | Stable 5xx ratio, incident | Outage, migration to roll forward | Checks |
+|---|---|---|---|---|---|---|---|
+| [01:11:02](../evidence/20261220T011102Z-unsafe-migration/summary.md) | local | 0.459, 0.671 | 90 s | 17.2% | 0.949 | 4 min 20 s | 9 of 9 |
+| [01:19:02](../evidence/20261220T011902Z-unsafe-migration/summary.md) | local | 0.459, 0.668 | 90 s | 20.9% | 0.952 | 4 min 12 s | 9 of 9 |
+| [01:28:13](../evidence/20261220T012813Z-unsafe-migration/summary.md) | gitops | 0.452, 0.659 | 90 s | 20.7% | 0.951 | 5 min 48 s | 10 of 10 |
+
+- **The stable pods failed, not the canary.** `canary-error-ratio` was 0 at every measurement, and `error-ratio-delta` (canary minus stable) about −0.5, then −0.8. Only the service-wide guard failed, 90 s after the canary was ready (NFR-004). The traffic is 95% catalog reads, so the stable pods failed about 95% of requests from the migration on.
+- **The abort made it worse.** It sent every request to the stable pods, which stayed ready: readiness compares schema numbers (17 ≥ 16). In effect it was the app rollback FR-043 asks about: every request ran on 1.0.1 code again, and the errors stayed until the roll forward. Merging the revert PR would only have replaced those pods with new 1.0.1 pods, which the `compat-check` probe showed failing the same way.
+- **A rollback was refused.** `compat-check` against 1.0.1, on the live schema 17, in every run: labels compatible (nothing was declared), the probe pod ready (200), its catalog list 500. Verdict: incompatible.
+- **Roll forward:** `kubectl argo rollouts retry rollout ecom`, then `promote ecom --full`. Healthy on the new release 16 s later in every run, and the 5xx ratio was 0 over the next 121–122 s. `--full` skipped the analysis, which would otherwise have seen the broken stable pods and aborted again.
+- **The outage** includes the scenario's fixed 120 s watch after the abort, and in the gitops run 88 s waiting for the revert PR to be closed. After each run the lab went back to 1.0.1 and schema 16 with `make lab-reset-db`, which isn't part of the recovery: 37, 43 and 44 s.
+
+### Through the real pipeline (gitops run)
+
+| Time (UTC) | Event |
+|---|---|
+| 01:31:54 | [PR 27](https://github.com/mleager/CICD-Recovery/pull/27) merged (`0bf52a5`), opened by `promote` |
+| 01:32:49 – 01:32:59 | Argo CD synced `0bf52a5`; the PreSync Job applied migration 17. `deploy/production` pending |
+| 01:34:32 | The Rollout aborted; `failure` posted, and the Deployment recorded it 11 s later |
+| 01:34:46 | `deployment-events` opened revert [PR 28](https://github.com/mleager/CICD-Recovery/pull/28), 14 s after the abort |
+| 01:36:50 | `compat-check`: incompatible |
+| 01:38:18 | PR 28 closed without merging |
+| 01:38:21 – 01:38:37 | Roll forward; Healthy, and `success` posted on `0bf52a5` |
+| 01:41:48 | Baseline restore: PR 28 reopened and merged (`fb982bb`) while automated sync was off |
+| 01:42:42 | `lab-reset-db` finished syncing `fb982bb` onto a new database, with statuses paused |
+| 01:43:28 | `success` on `fb982bb`, recorded as the latest production Deployment |
+
+The automatic revert PR is right after a faulty release and wrong after a schema change: merging it would have deployed 1.0.1 onto schema 17. Only `compat-check` told the two apart.
+
+**`lab-reset-db` posted false failures.** The first two test resets, on 2026-12-19 in gitops mode, stopped the app while statuses were on: `failure` on `2daff9e` and on `f4f5e93`, and a revert PR ([PR 26](https://github.com/mleager/CICD-Recovery/pull/26), closed unmerged). The reset now pauses statuses until the app is healthy again; the restore above posted only the `success`.

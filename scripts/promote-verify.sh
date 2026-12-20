@@ -57,10 +57,6 @@ pass() { row "$1" "$2"; info "$1: $2"; }
 
 # regctl ARGS... runs the pinned regctl with network access; the repository is
 # mounted read-only for the ocidir:// test copies.
-regctl() {
-  docker run --rm --quiet --user "$(id -u):$(id -g)" -e HOME=/tmp \
-    -v "$ROOT:/repo:ro" -w /repo "$REGCTL_IMAGE" "$@"
-}
 
 # 1. Inputs.
 [[ $repository =~ ^ecom-[a-z0-9-]+$ ]] || stop Inputs "repository must look like ecom-<variant>, got '$repository'"

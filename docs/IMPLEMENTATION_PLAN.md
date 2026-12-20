@@ -12,9 +12,9 @@
 | 6 | **Faulty release.** The `cicd-faulty-release` variant (check its test coverage first), `scenario.sh`, `evidence.sh`, the faulty-release scenario | Ecom-Base (variant), here | FR-030, FR-031, FR-041, FR-045, NFR-004, NFR-005 | The variant's release passes the unchanged suite; the scenario's `check.sh` passes in both modes; the evidence bundle is complete |
 | 7 | **Failing health.** Configuration fault, scenario and check | here | FR-014, FR-024, FR-042 | `check.sh` passes |
 | 8 | **Deployment events.** Notifications config, `deployment-events.yml`, automatic revert PR | here | FR-026, FR-027, FR-032, SEC-009 | A faulty-release run in gitops mode produces statuses, a Deployment history and a revert PR that restores 1.0.1 |
-| 9 | **Unsafe migration.** The `cicd-migration` variant, `compat-check`, the scenario, the roll-forward runbook, postmortem | Ecom-Base (variant), here | FR-016, FR-043 | `check.sh` passes; the postmortem separates app rollback from database recovery |
+| 9 | **Unsafe migration.** The `cicd-unsafe-migration` variant, `compat-check`, the scenario, the roll-forward runbook, postmortem | Ecom-Base (variant), here | FR-016, FR-043 | `check.sh` passes; the postmortem separates app rollback from database recovery |
 | 10 | **Expand and contract.** The `cicd-expand` and `cicd-contract` variants and scenario | Ecom-Base (variants), here | FR-044 | `check.sh` passes, including the safe rollback and the refused one |
-| 11 | **Results and presentation.** RESULTS.md with measured targets, DEPLOYMENT.md, RUNBOOK.md, PROJECT_STATUS.md, README with real graphs; optional `scenarios` workflow | here | FR-046, NFR-008 | A reviewer can go from the README to a reproduced scenario using only the docs |
+| 11 | **Results and presentation.** RESULTS.md with measured targets, DEPLOYMENT.md (with a "From lab to production" table: what carries over, what is lab-only, what changes shape), RUNBOOK.md, PROJECT_STATUS.md, README with real graphs; optional `scenarios` workflow | here | FR-046, NFR-008 | A reviewer can go from the README to a reproduced scenario using only the docs |
 
 ## Dependencies
 

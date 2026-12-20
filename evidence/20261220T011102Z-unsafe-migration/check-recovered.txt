@@ -1,0 +1,4 @@
+PASS  the Rollout is Healthy on the new release 158a9ab9894b
+PASS  every running ecom pod runs the new release
+      5xx ratio over the 121 s since the roll forward: 0
+PASS  the 5xx ratio since the roll forward is below 0.01

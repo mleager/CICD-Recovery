@@ -118,6 +118,31 @@ image_schema() {
   printf '%s %s %s\n' "$latest" "$minimum" "$breaks"
 }
 
+# regctl runs the pinned regctl, for image digests and labels.
+regctl() {
+  docker run --rm --quiet --user "$(id -u):$(id -g)" -e HOME=/tmp \
+    -v "$ROOT:/repo:ro" -w /repo "$REGCTL_IMAGE" "$@"
+}
+
+# rerun_job NAMESPACE NAME SECONDS runs a completed Job again from its own spec
+# (the seed and db-bootstrap hooks are kept after they run) and waits for it.
+rerun_job() {
+  lab_kubectl get job "$2" --namespace "$1" --output json </dev/null \
+    | jq 'del(.metadata | .uid, .resourceVersion, .creationTimestamp, .managedFields, .labels["controller-uid", "batch.kubernetes.io/controller-uid"])
+      | del(.status, .spec.selector)
+      | .spec.template.metadata.labels |= del(.["controller-uid", "batch.kubernetes.io/controller-uid", "job-name", "batch.kubernetes.io/job-name"])' \
+    | lab_kubectl replace --force --filename - >/dev/null
+  lab_kubectl wait "job/$2" --namespace "$1" --for=condition=Complete --timeout="$3s" </dev/null >/dev/null
+}
+
+# lab_mode prints local or gitops, from where the Application reads Git.
+lab_mode() {
+  local url
+  url=$(lab_kubectl get application ecom --namespace argocd --output jsonpath='{.spec.source.repoURL}' </dev/null) \
+    || fail 'no ecom Application: run make lab-up first'
+  if [[ $url == git://git-mirror.* ]]; then echo local; else echo gitops; fi
+}
+
 # mirror_commit COMMIT makes COMMIT the main branch of the in-cluster mirror
 # (local mode). A bundle through "kubectl exec" means the mirror accepts no pushes.
 mirror_commit() {

@@ -10,3 +10,7 @@ postgres:
 # From lab/platform/lab-ca.yaml and lab-up.
 clusterIssuer: lab-ca
 caConfigMap: lab-ca-bundle
+
+# kind's pod network, as in the ecom chart: the compat-probe rule admits every
+# address except pods.
+podCIDR: 10.244.0.0/16
