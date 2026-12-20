@@ -86,14 +86,14 @@ Two of the 36 are retired, so shoppers see 42 products. The 8 long ones get abou
 
 ## Fault-variant catalogue
 
-Each variant is built from a `variant/<name>` branch in Ecom-Base, taken from the latest base release tag and never merged ([ADR-0002](adr/0002-fault-variant-images.md#update-2026-12-17-variants-branch-from-the-base-release)). It is tagged `<name>-v1.0.0` and published as `ecom-<name>:1.0.0`. Its `DESCRIPTION` label states the fault. Every variant release must pass the full, unchanged Ecom-Base test suite in its release workflow. That release run is part of the scenario's evidence, because it shows the fault passing ordinary tests.
+Each variant is built from a `variant/<name>` branch in Ecom-Base, taken from the latest base release tag and never merged ([ADR-0002](adr/0002-fault-variant-images.md#update-2026-12-17-variants-branch-from-the-base-release)). A variant is named after its scenario, or after its step when a scenario needs two releases ([ADR-0002](adr/0002-fault-variant-images.md#update-2026-12-19-variants-are-named-after-their-scenario)). It is tagged `<name>-v1.0.0` and published as `ecom-<name>:1.0.0`. Its `DESCRIPTION` label states the fault. Every variant release must pass the full, unchanged Ecom-Base test suite in its release workflow. That release run is part of the scenario's evidence, because it shows the fault passing ordinary tests.
 
 **Baseline:** since milestone 5 the deployed release is 1.0.1. It has the same application code and schema (16) as 1.0.0; only Go and `golang.org/x/net` changed (security releases). Where this document and [ROLLBACK_PLAN.md](ROLLBACK_PLAN.md) name 1.0.0 as the stable release, 1.0.1 behaves the same, and each scenario milestone updates the names as it runs.
 
 | Variant | Application change against the base release | Production symptom | Expected analysis result |
 |---|---|---|---|
 | `cicd-faulty-release` | Product detail re-checks the stored description before serving it, through a 512-byte buffer, and returns 500 when it doesn't fit. The response shape is unchanged, because the Ecom-Base tests pin it | About 19% of product-detail requests fail. Fixtures (at most 73 characters) and existing tests never reach the branch | `canary-error-ratio` of about 0.095, so a fail within about 1–2 minutes. Measured: 0.08–0.10, aborted 90 s after the canary was ready ([RESULTS.md](RESULTS.md#milestone-6-faulty-release)) |
-| `cicd-migration` | Migration 17 renames `products.image_url` to `products.image_location`, and the code uses the new name. `MinSchemaVersion` becomes 17 | After the PreSync migration, **stable 1.0.0 pods** fail every catalog read (SQLSTATE `42703`). The canary works | Canary metrics pass; **`service-error-ratio` fails**, and the abort sends traffic back to the broken stable pods ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#unsafe-migration)) |
+| `cicd-unsafe-migration` | Migration 17 renames `products.image_url` to `products.image_location`, and the code uses the new name. `MinSchemaVersion` becomes 17; no `breaks-below` is declared | After the PreSync migration, **stable 1.0.1 pods** fail every catalog read. The canary works | Canary metrics pass; **`service-error-ratio` fails**, and the abort sends traffic back to the broken stable pods. Measured: 0.45–0.46, then 0.66–0.67, aborted 90 s after the canary was ready ([RESULTS.md](RESULTS.md#milestone-9-unsafe-migration), [ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#unsafe-migration)) |
 | `cicd-expand` | Migration 17 adds `image_location`, backfills it, and adds a trigger that keeps both columns in step whichever one is written. The code reads and writes `image_location`. `MinSchemaVersion` stays 16 | None. 1.0.0 still reads and writes `image_url` | Passes |
 | `cicd-contract` | Built on `cicd-expand`: migration 18 drops the trigger and `image_url`. `MinSchemaVersion` becomes 18 | None, provided expand is fully deployed first | Passes |
 
@@ -106,7 +106,7 @@ Two notes on these variants:
 | Release ↓ / schema → | 16 (base) | 17 (rename) | 17 (expand) | 18 (contract) |
 |---|---|---|---|---|
 | `base` 1.0.0 | ✅ | ❌ catalog reads fail | ✅ (trigger keeps `image_url` current) | ❌ |
-| `cicd-migration` | ❌ not ready (needs 17) | ✅ | n/a | n/a |
+| `cicd-unsafe-migration` | ❌ not ready (needs 17) | ✅ | n/a | n/a |
 | `cicd-expand` | ❌ not ready (needs 17) | n/a | ✅ | ✅ |
 | `cicd-contract` | ❌ not ready | n/a | ❌ not ready (needs 18) | ✅ |
 

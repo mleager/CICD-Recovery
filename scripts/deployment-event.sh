@@ -14,6 +14,10 @@
 #             or a configuration; anything else has nothing to revert)
 #           - the production values haven't changed on main since
 #           - no revert/<short sha> branch exists yet
+#         When the failed release applied migrations, the PR body says so: an
+#         abort or a revert doesn't undo them, and merging would deploy the
+#         previous release onto the new schema (ROLLBACK_PLAN.md, Unsafe
+#         migration). Its schema comes from the image labels, read from GHCR.
 #
 # Outside Actions both are dry runs: nothing is pushed and GitHub is not called.
 # revert still makes the revert in a temporary worktree and writes the PR body to
@@ -110,6 +114,41 @@ Opened by $run_url"
   || fail "the revert of ${short} changes more than $values: revert it by hand"
 git -C "$tree" diff --quiet "$SHA^1" HEAD -- "$values" || fail "the revert doesn't restore $values as it was before ${short}"
 
+# The image the production values name at a revision, and its schema.latest
+# (empty when its labels can't be read).
+image_at() {
+  local v
+  v=$(git -C "$ROOT" show "$1:$values")
+  printf '%s@%s\n' "$(sed -n 's/^  repository: //p' <<<"$v")" "$(sed -n 's/^  digest: //p' <<<"$v")"
+}
+schema_latest() {
+  local labels schema
+  labels=$(regctl image config --platform linux/amd64 "$1" --format '{{json .Config.Labels}}' 2>/dev/null) || return 0
+  schema=$(image_schema "$labels" "${1##*@}") && printf '%s\n' "${schema%% *}"
+  return 0
+}
+failed_image=$(image_at "$SHA") previous_image=$(image_at "$SHA^1")
+previous_name=${previous_image#ghcr.io/mleager/}
+check_command="make compat-check TARGET=${previous_name%%@*}@${previous_image##*@}"
+migration_warning=''
+if [[ $failed_image == "$previous_image" ]]; then
+  schema_row='None: the image is unchanged'
+else
+  failed_schema=$(schema_latest "$failed_image") previous_schema=$(schema_latest "$previous_image")
+  if [[ -z $failed_schema || -z $previous_schema ]]; then
+    schema_row='Unknown: the schema labels could not be read'
+    migration_warning="> [!WARNING]
+> **The schema labels could not be read, so this revert may not be safe.** Run \`$check_command\` before merging."
+  elif ((failed_schema > previous_schema)); then
+    schema_row="**$previous_schema → $failed_schema: the failed release applied migrations**"
+    migration_warning="> [!WARNING]
+> **The failed release migrated the database from schema $previous_schema to $failed_schema, and neither the abort nor this revert undoes that.** Merging deploys the previous release onto schema $failed_schema. Run \`$check_command\` first. If it says incompatible, close this PR without merging and follow the [decision guide](https://github.com/$repo/blob/main/docs/ROLLBACK_PLAN.md#decision-guide)."
+  else
+    schema_row="None: $previous_schema → $failed_schema"
+  fi
+fi
+info "migrations in the failed release: $schema_row"
+
 cat >"$out/pr-body.md" <<EOF
 Automatic revert: Argo CD reported **\`deploy/production\` failure** on ${short}${pr:+ (#$pr)}, so this puts the production values back to what they were before it ([ADR-0010](https://github.com/$repo/blob/main/docs/adr/0010-deployment-events-via-commit-statuses.md), FR-027). Opened by the [deployment-events run]($run_url).
 
@@ -118,7 +157,10 @@ Automatic revert: Argo CD reported **\`deploy/production\` failure** on ${short}
 | Failing commit | $SHA: $subject |
 | Status | failure: $DESCRIPTION |
 | Changes | \`$values\` only, back to ${SHA:0:7}^1 |
-
+| Migrations | $schema_row |
+${migration_warning:+
+$migration_warning
+}
 \`\`\`diff
 $(git -C "$tree" diff HEAD^ HEAD -- "$values" | sed -n '/^@@/,$p')
 \`\`\`

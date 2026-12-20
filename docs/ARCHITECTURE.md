@@ -160,7 +160,7 @@ That same readiness rule is why an unsafe contract migration is dangerous: the o
 |---|---|---|---|
 | Faulty release | `ecom-cicd-faulty-release`, a fault variant | Canary analysis fails on the 5xx ratio and the rollout aborts | Revert PR; nothing to do in the database |
 | Failing health checks | A configuration PR, such as the wrong database CA | Readiness keeps the canary out of the Service and the progress deadline aborts | Revert PR |
-| Unsafe migration | `ecom-cicd-migration`: a contract migration together with new code | Only the service-wide guard notices, because the *stable* pods are the ones failing | Operational: roll forward or a forward repair migration, chosen in ROLLBACK_PLAN.md (to be written) |
+| Unsafe migration | `ecom-cicd-unsafe-migration`: a contract migration together with new code | Only the service-wide guard notices, because the *stable* pods are the ones failing; the abort makes it worse | Operational: `compat-check` refuses the rollback, so roll forward ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#unsafe-migration)) |
 | Expand and contract | `ecom-cicd-expand`, then `ecom-cicd-contract` | Nothing fails; both canaries pass | Rolling back stays safe at each step |
 
 ## Trust boundaries

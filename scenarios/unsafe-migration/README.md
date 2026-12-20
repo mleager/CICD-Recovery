@@ -28,4 +28,4 @@ About 10 minutes in local mode. In gitops mode (`LAB_MODE=gitops make lab-up`) t
 | `contained` | The live schema is 17; an AnalysisRun failed on `service-error-ratio`, and `canary-error-ratio` never failed; `status.abort` is true; the stable 5xx ratio since the migration is above 0.5; `compat-check` refused 1.0.1; in gitops mode, the revert PR is closed unmerged |
 | `recovered` | The Rollout is `Healthy` on the new release, every running pod runs it, and the 5xx ratio since the roll forward is below 0.01 |
 
-"contained" is the phase's name in `scenario.sh`; here it checks that the abort did **not** contain the incident. The evidence goes to `evidence/<timestamp>-unsafe-migration/`, with the compat-check verdict in `compat-check.json`.
+"contained" is the phase's name in `scenario.sh`; here it checks that the abort did **not** contain the incident. The evidence goes to `evidence/<timestamp>-unsafe-migration/`, with the compat-check verdict in `compat-check.json`. Results: [RESULTS.md](../../docs/RESULTS.md#milestone-9-unsafe-migration); postmortem: [docs/postmortems](../../docs/postmortems/2026-12-20-unsafe-migration.md).

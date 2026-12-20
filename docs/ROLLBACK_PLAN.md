@@ -66,26 +66,27 @@ This works because the broken dependency is one readiness rightly checks. Readin
 
 ### Unsafe migration
 
-This is where rolling back goes wrong.
+This is where rolling back goes wrong. Measured in [milestone 9](RESULTS.md#milestone-9-unsafe-migration); the incident is written up in the [postmortem](postmortems/2026-12-20-unsafe-migration.md).
 
 1. **What happened.**
    - The PreSync Job applied migration 17, which renames `image_url` to `image_location`.
-   - The *stable* 1.0.0 pods immediately started failing catalog reads with SQLSTATE `42703`. Their `/health/ready` still returns 200, because the schema (17) is at or above their minimum (16).
-   - The canary, running the new code, works.
-2. **What the automation did.** `service-error-ratio` failed, so Argo Rollouts aborted. The abort sent 100% of traffic back to the broken stable pods, which made the outage worse. The automatic response was correct for releases and wrong for schema problems. That is the central finding of this scenario.
+   - The *stable* 1.0.1 pods immediately started failing catalog reads: about 95% of requests. Their `/health/ready` still returns 200, because the schema (17) is at or above their minimum (16).
+   - The canary, running the new code, works: `canary-error-ratio` 0, and `error-ratio-delta` far below zero (the canary is better than stable).
+2. **What the automation did.** `service-error-ratio` failed (0.45, then 0.66), so Argo Rollouts aborted 90 s after the canary was ready. The abort sent 100% of traffic back to the broken stable pods, which made the outage worse. With statuses on, `deployment-events` opened a revert PR 14 s later. The automatic response was correct for releases and wrong for schema problems. That is the central finding of this scenario.
 3. **Decision, using the guide above.**
-   - **Compatibility check against 1.0.0:** incompatible. The variant's `breaks-below` is undeclared, but the live symptom makes the answer clear.
+   - **Do not merge the revert PR yet.** The release applied a migration, so run the compatibility check first. The revert PR says so itself: its **Migrations** row shows `16 → 17`, with the `make compat-check` command to run.
+   - **Compatibility check against 1.0.1:** `make compat-check TARGET=ecom-base@<1.0.1 digest>` says incompatible. The labels pass, because the variant's `breaks-below` is undeclared; the probe's catalog list returns 500. Close the revert PR without merging it.
    - **Does the new release work on schema 17?** Yes.
-   - **Fastest safe recovery: roll forward.** `kubectl argo rollouts retry rollout ecom`, followed at once by `kubectl argo rollouts promote ecom --full`, puts every pod on the variant, which works with the live schema. `--full` skips the remaining steps and the analysis. Otherwise the service-wide guard, still seeing the broken stable pods, would abort the rollout again. This is an operator override, recorded in the evidence with the reason.
-   - **Alternative: forward repair.** A migration that renames the column back would restore 1.0.0 without data loss, because a rename keeps the data. It would need its own image (`ecom-cicd-repair`) and the variant code would then break, so it isn't the first choice. It is documented as an option, not run.
+   - **Fastest safe recovery: roll forward.** `kubectl argo rollouts retry rollout ecom`, followed at once by `kubectl argo rollouts promote ecom --full` (in the lab: `make rollout CMD='retry rollout ecom'`, then `make rollout CMD='promote ecom --full'`), puts every pod on the variant, which works with the live schema: `Healthy` 16 s later. `--full` skips the remaining steps and the analysis. Otherwise the service-wide guard, still seeing the broken stable pods, would abort the rollout again. This is an operator override, recorded in the evidence with the reason.
+   - **Alternative: forward repair.** A migration that renames the column back would restore 1.0.1 without data loss, because a rename keeps the data. It would need its own release, and the variant code would then break, so it isn't the first choice. It is documented as an option, not run.
    - **Not appropriate: a database restore.** Writes since the migration would be lost, and the rename lost no data.
-4. **Afterwards.** Git still names the variant's digest, which now matches what's running. Retire the variant with a proper expand and contract (the next scenario), and add the promotion contract guard (FR-015).
-5. **Postmortem points.**
+4. **Afterwards.** Git still names the variant's digest, which now matches what's running, and `deploy/production` shows `success` on that commit. In a real system, the variant would be retired with a proper expand and contract (the next scenario). The lab instead goes back to the baseline with automated sync off: Git back to 1.0.1 (reopen and merge the closed revert PR, restoring its branch first if it was deleted), then `make lab-reset-db`. `scenario.sh` does this after the evidence is exported; it isn't part of the recovery.
+5. **Postmortem points**, with their action items in the [postmortem](postmortems/2026-12-20-unsafe-migration.md#action-items).
    - Health checks can't detect schema incompatibility.
-   - An abort is unsafe once the schema has changed.
+   - An abort is unsafe once the schema has changed, and so is the automatic revert PR.
    - The migration should have been split into expand and contract.
    - `breaks-below` must be declared.
-   - The analysis should report *which* side is failing before acting. This is a candidate improvement for the AnalysisTemplate.
+   - The analysis already reports *which* side is failing (`error-ratio-delta`); the AnalysisTemplate could pause instead of aborting when only the stable side fails.
 
 ### Expand and contract
 
@@ -110,12 +111,12 @@ Argo CD posts deployment statuses with a fine-grained token (SEC-009, [ADR-0010]
 ## Lab database reset
 
 Variant schemas conflict with each other: two different migration 17s. `make lab-reset-db` restores the database to the baseline, in both lab modes:
-1. Check that Git names `ecom-base`: the mirror's `main` in local mode, GitHub `main` in gitops mode. Otherwise it stops; in gitops mode, merge a revert first.
-2. Turn off Argo CD's automated sync and delete the Rollout.
+1. Check that Git names `ecom-base`: the mirror's `main` in local mode, GitHub `main` in gitops mode. Otherwise it stops; in gitops mode, merge a revert first. While the schema is ahead, turn automated sync off **before** Git changes, or Argo CD deploys the baseline onto a schema it can't read; `scenario.sh` does this and hands the setting over.
+2. Pause deployment statuses (gitops mode): the stopped app is unhealthy, and a `failure` would open an automatic revert PR, as it did twice on 2026-12-19 ([RESULTS.md](RESULTS.md#through-the-real-pipeline-gitops-run-2)). Turn off Argo CD's automated sync and delete the Rollout.
 3. Drop and recreate the database, as the `postgres` system user inside the pod, then run `db-bootstrap` again.
-4. Sync the same revision: the PreSync Job runs `migrate up` to 16, and the new Rollout starts at full size. Automated sync is turned back on, also after a failure.
+4. Sync the same revision: the PreSync Job runs `migrate up` to 16, and the new Rollout starts at full size. Automated sync is turned back on, also after a failure. Statuses resume once the app is healthy; after a failure they stay paused until `LAB_MODE=gitops make lab-up`.
 5. Seed the catalog again and restart the traffic pods, whose guest sessions were in the old database.
 
-It took 38 s on the lab (2026-12-19).
+It took 37–44 s on the lab (2026-12-19 and 2026-12-20).
 
 This is lab housekeeping, not a recovery procedure, and it is never part of a scenario's recovery steps.

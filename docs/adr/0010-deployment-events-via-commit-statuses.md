@@ -98,3 +98,7 @@ What milestone 8 must allow for:
 | Posts to `api.github.com` | Confirmed: Argo CD posted every status of two gitops runs, and GitHub started the workflow for each ([RESULTS.md](../RESULTS.md#milestone-8-deployment-events)) |
 | Deployments in a protected environment | The workflow creates Deployments for `production`, which has a branch policy and a required reviewer: those rules apply to jobs, not to the Deployments API |
 | Label | The revert PR has no `rollback` label: `gh pr create` fails on a label that doesn't exist, and the title already says what it is |
+
+## Update (2026-12-20): revert PRs name migrations
+
+The unsafe-migration scenario showed the automatic revert PR is wrong after a schema change: merging it would have deployed 1.0.1 onto schema 17 ([postmortem](../postmortems/2026-12-20-unsafe-migration.md)). The PR now has a **Migrations** row, from the `schema.latest` labels of the failed and the previous image. When the failed release applied migrations, or the labels can't be read, a warning says the revert doesn't undo them and gives the `make compat-check` command to run before merging. The workflow still opens the PR: the check needs the cluster, which Actions never reaches (SEC-001). Dry runs gave `16 → 17` with the warning for PR 27, `16 → 16` for PR 23, and "the image is unchanged" for PR 20.
