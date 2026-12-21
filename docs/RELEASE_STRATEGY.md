@@ -94,18 +94,19 @@ Each variant is built from a `variant/<name>` branch in Ecom-Base, taken from th
 |---|---|---|---|
 | `cicd-faulty-release` | Product detail re-checks the stored description before serving it, through a 512-byte buffer, and returns 500 when it doesn't fit. The response shape is unchanged, because the Ecom-Base tests pin it | About 19% of product-detail requests fail. Fixtures (at most 73 characters) and existing tests never reach the branch | `canary-error-ratio` of about 0.095, so a fail within about 1–2 minutes. Measured: 0.08–0.10, aborted 90 s after the canary was ready ([RESULTS.md](RESULTS.md#milestone-6-faulty-release)) |
 | `cicd-unsafe-migration` | Migration 17 renames `products.image_url` to `products.image_location`, and the code uses the new name. `MinSchemaVersion` becomes 17; no `breaks-below` is declared | After the PreSync migration, **stable 1.0.1 pods** fail every catalog read. The canary works | Canary metrics pass; **`service-error-ratio` fails**, and the abort sends traffic back to the broken stable pods. Measured: 0.45–0.46, then 0.66–0.67, aborted 90 s after the canary was ready ([RESULTS.md](RESULTS.md#milestone-9-unsafe-migration), [ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#unsafe-migration)) |
-| `cicd-expand` | Migration 17 adds `image_location`, backfills it, and adds a trigger that keeps both columns in step whichever one is written. The code reads and writes `image_location`. `MinSchemaVersion` stays 16 | None. 1.0.0 still reads and writes `image_url` | Passes |
-| `cicd-contract` | Built on `cicd-expand`: migration 18 drops the trigger and `image_url`. `MinSchemaVersion` becomes 18 | None, provided expand is fully deployed first | Passes |
+| `cicd-expand` | Migration 17 adds `image_location`, backfills it, and adds a trigger that keeps both columns in step whichever one is written. The code reads and writes `image_location`, with explicit column lists. `MinSchemaVersion` becomes 17 | None. 1.0.1 still reads and writes `image_url` | Passes. Measured: no measurement failed in 3 runs ([RESULTS.md](RESULTS.md#milestone-10-expand-and-contract)) |
+| `cicd-contract` | Built on `cicd-expand`: migration 18 drops the trigger and `image_url`. `MinSchemaVersion` becomes 18; `breaks-below` 17 is declared | None, provided expand is fully deployed first | Passes. Measured: no measurement failed in 3 runs |
 
 Two notes on these variants:
 - **The exact errors trigger is checked before it is fixed.** Milestone 6 confirms that no existing Ecom-Base test creates or reads a product description over 512 bytes; the fixtures and validation tests only check the 4,000-character input limit. If that ever changes, the threshold moves above the longest tested description.
 - **The migration and expand variants both number their migration 17**, so each scenario starts from a freshly reset lab database (`make lab-reset-db`).
+- **An expand release lists its columns.** sqlc expands `*` into the column list when it generates code, so a query written with `*` under expand still names the column that contract drops. The first `cicd-expand` build did, and Ecom-Base's `TestProductsAfterContract` caught it ([RESULTS.md](RESULTS.md#milestone-10-expand-and-contract)).
 
 ### Compatibility matrix (release × schema)
 
 | Release ↓ / schema → | 16 (base) | 17 (rename) | 17 (expand) | 18 (contract) |
 |---|---|---|---|---|
-| `base` 1.0.0 | ✅ | ❌ catalog reads fail | ✅ (trigger keeps `image_url` current) | ❌ |
+| `base` 1.0.0, 1.0.1 | ✅ | ❌ catalog reads fail | ✅ (trigger keeps `image_url` current) | ❌ |
 | `cicd-unsafe-migration` | ❌ not ready (needs 17) | ✅ | n/a | n/a |
 | `cicd-expand` | ❌ not ready (needs 17) | n/a | ✅ | ✅ |
 | `cicd-contract` | ❌ not ready | n/a | ❌ not ready (needs 18) | ✅ |

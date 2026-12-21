@@ -15,9 +15,15 @@
 #   an image          TARGET_REPOSITORY, TARGET_VERSION, TARGET_DIGEST
 #   a configuration   CONFIG_KEY, CONFIG_VALUE: one config.* value in the
 #                     production values (FR-014)
-# The rollout is followed by its pod-template hash, so both work the same way.
+#   or steps          STEPS: several image changes in a row, each one line
+#                     "NAME METHOD REPOSITORY VERSION DIGEST", every one
+#                     expected to be promoted. METHOD is promote or revert and
+#                     only changes what gitops mode asks you to do; locally each
+#                     step is a commit on top of the last.
+# The rollout is followed by its pod-template hash, so all work the same way.
 # check.sh is called with "contained" after the outcome and "recovered" after
-# recovery.
+# recovery; for steps, with N-NAME after step N is promoted, and each step's
+# state and evidence go to .cache/scenario/NAME/N-NAME/.
 #
 # Optional, in run.sh:
 #   RECOVERY=roll-forward  instead of a rollback (ROLLBACK_PLAN.md, Unsafe
@@ -37,10 +43,18 @@ name=${1:-}
 dir=$ROOT/scenarios/$name
 [[ $name =~ ^[a-z0-9-]+$ && -f $dir/run.sh ]] || fail "usage: scenario.sh <name>, one of: $(find "$ROOT/scenarios" -mindepth 2 -maxdepth 2 -name run.sh -printf '%h\n' | xargs -n1 basename | sort | xargs)"
 TARGET_REPOSITORY='' TARGET_VERSION='' TARGET_DIGEST='' CONFIG_KEY='' CONFIG_VALUE='' EXPECTED_OUTCOME=''
-RECOVERY=rollback RESET_DB=false
+RECOVERY=rollback RESET_DB=false STEPS=()
 # shellcheck source=/dev/null
 source "$dir/run.sh"
-if [[ -n $TARGET_REPOSITORY && -z $CONFIG_KEY && $TARGET_REPOSITORY =~ ^ghcr\.io/mleager/ecom-[a-z0-9-]+$
+step_pattern='^[a-z0-9-]+ (promote|revert) ghcr\.io/mleager/ecom-[a-z0-9-]+ [0-9]+\.[0-9]+\.[0-9]+ sha256:[0-9a-f]{64}$'
+if ((${#STEPS[@]})); then
+  [[ -z $TARGET_REPOSITORY$CONFIG_KEY$EXPECTED_OUTCOME && $RECOVERY == rollback ]] \
+    || fail "$dir/run.sh: STEPS replaces TARGET_*, CONFIG_*, EXPECTED_OUTCOME and RECOVERY"
+  for step in "${STEPS[@]}"; do
+    [[ $step =~ $step_pattern ]] || fail "$dir/run.sh: '$step' is not NAME promote|revert REPOSITORY VERSION DIGEST"
+  done
+  kind=steps change="${#STEPS[@]} steps" EXPECTED_OUTCOME=promoted
+elif [[ -n $TARGET_REPOSITORY && -z $CONFIG_KEY && $TARGET_REPOSITORY =~ ^ghcr\.io/mleager/ecom-[a-z0-9-]+$
   && $TARGET_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $TARGET_DIGEST =~ ^sha256:[0-9a-f]{64}$ ]]; then
   kind=image change="${TARGET_REPOSITORY##*/} $TARGET_VERSION"
 elif [[ -z $TARGET_REPOSITORY && $CONFIG_KEY =~ ^[a-zA-Z]+$ && $CONFIG_VALUE =~ ^[a-z0-9.-]+$ ]]; then
@@ -58,6 +72,7 @@ target_variant=${TARGET_REPOSITORY##*/ecom-}
 # checked: four analysis intervals.
 CONTAINMENT_SECONDS=${CONTAINMENT_SECONDS:-120}
 state=$ROOT/.cache/scenario/$name
+run_state=$state
 values=deploy/envs/production/values.yaml
 
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
@@ -272,10 +287,12 @@ restore_baseline() {
     --patch '{"spec":{"syncPolicy":{"automated":null}}}' >/dev/null </dev/null
   info 'restoring the baseline (not part of the recovery): automated sync is off'
   if [[ $mode == local ]]; then
-    mirror_commit "$base_revision"
+    mirror_commit "$start_revision"
   else
     url=$(lab_kubectl get application ecom --namespace argocd --output jsonpath='{.spec.source.repoURL}' </dev/null)
-    if [[ -n $(field revert_pr) ]]; then
+    if [[ $(field kind) == steps ]]; then
+      info "Open a PR that sets the four image.* lines in $values back to those of ${start_revision:0:7} (ecom-base), approve its ci run and merge it. Waiting up to 60 minutes."
+    elif [[ -n $(field revert_pr) ]]; then
       info "Reopen revert PR #$(field revert_pr), approve its ci run and merge it, so GitHub main names ecom-base again. Waiting up to 60 minutes."
     else
       info 'Merge a revert of the promotion, so GitHub main names ecom-base again. Waiting up to 60 minutes.'
@@ -290,11 +307,77 @@ restore_baseline() {
   trap - EXIT
 }
 
+# refresh_stable reads the release that runs now, after a promotion.
+refresh_stable() {
+  base_revision=$(lab_kubectl get application ecom --namespace argocd --output jsonpath='{.status.sync.revision}' </dev/null)
+  rollout=$(rollout_json)
+  base_digest=$(template_digest "$rollout")
+  base_repository=$(jq -r '[.spec.template.spec.containers[].image | select(startswith("ghcr.io/mleager/ecom-"))][0] | split("@")[0] | split(":")[0]' <<<"$rollout")
+  stable_hash=$(jq -r .status.stableRS <<<"$rollout")
+}
+
+# run_steps stages each step in turn and follows it to its outcome; a step that
+# isn't promoted ends the run. Each step has its own state directory, so the
+# functions above and evidence.sh work on it as on a single change.
+run_steps() {
+  local n=0 step_name method id
+  rm -rf "$run_state"
+  mkdir -p "$run_state"
+  jq -n --arg n "$name" --arg m "$mode" --arg r "$base_revision" --arg b "$base_digest" --arg t "$(now)" \
+    '{scenario: $n, mode: $m, base_revision: $r, base_digest: $b, kind: "steps", steps: [], started_at: $t}' >"$run_state/state.json"
+  info "scenario $name in $mode mode, ${#STEPS[@]} steps; stable runs $base_digest"
+  reseed
+  for step in "${STEPS[@]}"; do
+    n=$((n + 1))
+    read -r step_name method TARGET_REPOSITORY TARGET_VERSION TARGET_DIGEST <<<"$step"
+    id=$n-$step_name kind=image change="${TARGET_REPOSITORY##*/} $TARGET_VERSION" target_variant=${TARGET_REPOSITORY##*/ecom-}
+    [[ $base_digest != "$TARGET_DIGEST" ]] || fail "step $id: the lab already runs $TARGET_DIGEST"
+    state=$run_state/$id
+    mkdir -p "$state/raw"
+    jq -n --arg n "$name" --arg s "$id" --arg rs "$(jq -r .started_at "$run_state/state.json")" --arg m "$mode" \
+      --arg r "$base_revision" --arg b "$base_digest" --arg sh "$stable_hash" --arg c "$change" \
+      --arg tr "$TARGET_REPOSITORY" --arg tv "$TARGET_VERSION" --arg td "$TARGET_DIGEST" --arg t "$(now)" \
+      '{scenario: $n, step: $s, run_started_at: $rs, mode: $m, base_revision: $r, base_digest: $b, stable_hash: $sh,
+        kind: "image", change: $c, target_repository: $tr, target_version: $tv, target_digest: $td,
+        expected_outcome: "promoted", recovery: "none", started_at: $t}' >"$state/state.json"
+    info "step $id: $change"
+    if [[ $mode == local ]]; then
+      stage_local
+    elif [[ $method == promote ]]; then
+      info "Run promote on GitHub with repository=${TARGET_REPOSITORY##*/} version=$TARGET_VERSION digest=$TARGET_DIGEST,"
+      info 'approve production, approve the PR'\''s ci run, and merge it. Waiting up to 60 minutes.'
+    else
+      info "Click Revert on the PR that deployed ${base_repository##*/}, approve its ci run and merge it, so ${TARGET_REPOSITORY##*/} $TARGET_VERSION is deployed again. Waiting up to 60 minutes."
+    fi
+    wait_for_template '!=' "$([[ $mode == local ]] && echo 300 || echo 3600)" || fail "step $id never reached the Rollout"
+    record staged_at "$(now)"
+    outcome=$(follow)
+    record outcome "$outcome"
+    record outcome_at "$(now)"
+    record abort_message "$(rollout_json | jq -r 'select(.status.abort == true) | .status.message // empty')"
+    snapshot outcome
+    info "step $id outcome: $outcome (expected promoted)"
+    [[ $outcome == promoted ]] || status=1
+    if [[ -x $dir/check.sh ]]; then
+      "$dir/check.sh" "$id" | tee "$state/check-$id.txt" || status=1
+    fi
+    record finished_at "$(now)"
+    "$ROOT/scripts/evidence.sh" "$name" "$id" || status=1
+    jq --arg s "$id" --arg o "$outcome" '.steps += [{step: $s, outcome: $o}]' "$run_state/state.json" >"$run_state/state.tmp"
+    mv "$run_state/state.tmp" "$run_state/state.json"
+    ((status == 0)) || break
+    refresh_stable
+  done
+  state=$run_state
+  record finished_at "$(now)"
+}
+
 # --- Preconditions -----------------------------------------------------------
 app=$(lab_kubectl get application ecom --namespace argocd --output json </dev/null) || fail 'no lab: run make lab-up first'
 mode=gitops
 [[ $(jq -r .spec.source.repoURL <<<"$app") != git://git-mirror.* ]] || mode=local
 base_revision=$(jq -r .status.sync.revision <<<"$app")
+start_revision=$base_revision
 [[ $(jq -r '"\(.status.sync.status) \(.status.health.status)"' <<<"$app") == 'Synced Healthy' ]] \
   || fail 'the app is not Synced and Healthy: run make lab-up first'
 if [[ $mode == local && $base_revision != "$(git -C "$ROOT" rev-parse HEAD)" ]]; then
@@ -307,8 +390,17 @@ stable_hash=$(jq -r .status.stableRS <<<"$rollout")
 [[ $(jq -r '.status.phase' <<<"$rollout") == Healthy ]] || fail 'the Rollout is not Healthy'
 if [[ $kind == image ]]; then
   [[ $base_digest != "$TARGET_DIGEST" ]] || fail "the lab already runs $TARGET_DIGEST"
-elif deployed=$(git -C "$ROOT" show "$base_revision:$values" 2>/dev/null); then
+elif [[ $kind == config ]] && deployed=$(git -C "$ROOT" show "$base_revision:$values" 2>/dev/null); then
   ! grep -qxF "  $CONFIG_KEY: $CONFIG_VALUE" <<<"$deployed" || fail "the deployed values already set $change"
+fi
+
+status=0
+if [[ $kind == steps ]]; then
+  run_steps
+  [[ $RESET_DB == false ]] || restore_baseline
+  ((status == 0)) || fail "scenario $name: a step did not end as expected; see $run_state"
+  info "scenario $name passed (${#STEPS[@]} steps promoted)"
+  exit 0
 fi
 
 rm -rf "$state"
@@ -342,7 +434,6 @@ record outcome_at "$(now)"
 record abort_message "$(rollout_json | jq -r 'select(.status.abort == true) | .status.message // empty')"
 snapshot outcome
 info "outcome: $outcome (expected $EXPECTED_OUTCOME)"
-status=0
 [[ $outcome == "$EXPECTED_OUTCOME" ]] || status=1
 if [[ $outcome == aborted ]]; then
   info "watching the stable pods for $CONTAINMENT_SECONDS s"

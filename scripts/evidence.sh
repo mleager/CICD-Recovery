@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# evidence.sh NAME exports a scenario run to evidence/<UTC timestamp>-NAME/
+# evidence.sh NAME [STEP] exports a scenario run to evidence/<UTC timestamp>-NAME/,
+# or one step of a multi-step run to evidence/<UTC timestamp>-NAME/STEP/
 # (FR-030, FR-031; TECHNICAL_DESIGN.md, Evidence export). It reads what
 # scripts/scenario.sh saved in .cache/scenario/NAME/, plus events and
 # Prometheus, so run it before the cluster goes. It records why the rollout
@@ -8,15 +9,18 @@ set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 load_versions
 
-name=${1:-}
-state=$ROOT/.cache/scenario/$name
-[[ $name =~ ^[a-z0-9-]+$ && -f $state/state.json ]] || fail "usage: evidence.sh <name>, after make scenario-run SCENARIO=<name>"
+name=${1:-} step=${2:-}
+state=$ROOT/.cache/scenario/$name${step:+/$step}
+[[ $name =~ ^[a-z0-9-]+$ && $step =~ ^([0-9]+-[a-z0-9-]+)?$ && -f $state/state.json ]] \
+  || fail "usage: evidence.sh <name> [<step>], after make scenario-run SCENARIO=<name>"
 field() { jq -r ".$1 // empty" "$state/state.json"; }
 seconds() { date -d "$1" +%s; }
 
 finished=$(field finished_at)
 [[ -n $finished ]] || fail "the run in $state did not finish"
-out=$ROOT/evidence/$(date -u -d "$(field started_at)" +%Y%m%dT%H%M%SZ)-$name
+# A step's bundle goes in its run's directory.
+run_started=$(field run_started_at)
+out=$ROOT/evidence/$(date -u -d "${run_started:-$(field started_at)}" +%Y%m%dT%H%M%SZ)-$name${step:+/$step}
 rm -rf "$out"
 mkdir -p "$out/metrics" "$out/raw"
 info "exporting the evidence to ${out#"$ROOT"/}"
@@ -38,7 +42,7 @@ lab_kubectl get events --namespace ecom --output json </dev/null \
   | jq '[.items[] | {time: (.eventTime // .lastTimestamp // .firstTimestamp), type, reason,
       object: "\(.involvedObject.kind)/\(.involvedObject.name)", message, count}] | sort_by(.time)' >"$out/events.json"
 cp "$state"/check-*.txt "$out/" 2>/dev/null || true
-cp "$state"/compat-check.json "$out/" 2>/dev/null || true
+cp "$state"/compat-check*.json "$out/" 2>/dev/null || true
 
 # --- GitHub record (gitops mode with deployment statuses; ADR-0010) ------------
 # What GitHub shows for each commit Argo CD synced in the window: its
@@ -138,13 +142,13 @@ fi
 
 # --- Summary -----------------------------------------------------------------
 {
-  printf '# Scenario %s\n\n' "$name"
+  printf '# Scenario %s%s\n\n' "$name" "${step:+, step $step}"
   jq -r --arg o "$(field outcome)" --arg abort "$abort" '"| | |\n|---|---|",
     "| Mode | `\(.mode)` |",
     "| Stable release | `\(.base_digest)`, commit `\(.base_revision[0:12])` |",
     if .kind == "config" then "| Change | `\(.change)` (configuration only, same image) |"
     else "| Released | `\(.target_repository):\(.target_version)@\(.target_digest)` |" end,
-    "| Staged commit | `\(.staged_revision // "the merged PR" | .[0:12])` |",
+    "| Staged commit | \(.staged_revision | if . then "`\(.[0:12])`" else "the merged PR" end) |",
     "| Outcome | **\($o)** (expected \(.expected_outcome)) |",
     "| Abort | \($abort) |",
     "| Window | \(.started_at) to \(.finished_at) |"' "$state/state.json"

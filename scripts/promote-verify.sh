@@ -5,7 +5,10 @@
 #   2. the tag ghcr.io/mleager/REPOSITORY:VERSION resolves to DIGEST
 #   3. the labels name this version, variant and title, and the Ecom-Base source
 #   4. contract guard (FR-015): its schema.breaks-below is not above the
-#      schema.latest of the release deployed now (deploy/envs/production)
+#      schema.latest of the release deployed now (deploy/envs/production), and
+#      its schema.latest is not below the deployed release's breaks-below (a
+#      promotion that rolls back past a contract). Only the deployed release is
+#      read: for a contract further back, make compat-check reads the history.
 #   5. the provenance attestation was signed by Ecom-Base's release workflow
 #   6. a Trivy rescan finds no CRITICAL vulnerability that has a fix
 # It stops at the first failed check. Either way it writes a summary to
@@ -106,9 +109,12 @@ deployed_name="${deployed_repo##*/} $deployed_version"
 deployed_labels=$(regctl image config --platform linux/amd64 "$registry/${deployed_repo##*/}@$deployed_digest" \
   --format '{{json .Config.Labels}}' 2>&1) || stop Contract "could not read the deployed $deployed_name: $deployed_labels"
 deployed_schema=$(image_schema "$deployed_labels" "$deployed_digest") || stop Contract "the deployed $deployed_name has $deployed_schema"
-read -r deployed_latest _ _ <<<"$deployed_schema"
+read -r deployed_latest _ deployed_breaks <<<"$deployed_schema"
 if [[ $breaks_below != - ]] && ((deployed_latest < breaks_below)); then
   stop Contract "this release breaks releases whose schema is below $breaks_below, and the deployed $deployed_name has schema $deployed_latest. Deploy a release with schema $breaks_below or later first"
+fi
+if [[ $deployed_breaks != - ]] && ((schema_latest < deployed_breaks)); then
+  stop Contract "the deployed $deployed_name broke releases whose schema is below $deployed_breaks, and this release has schema $schema_latest. Its migrations have run, so roll forward to a release with schema $deployed_breaks or later"
 fi
 if [[ $breaks_below == - ]]; then
   pass Contract "declares no breaking migration; the deployed $deployed_name has schema $deployed_latest"

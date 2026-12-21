@@ -49,6 +49,22 @@ create_cluster() {
   lab_kubectl wait --for=condition=Ready nodes --all --timeout=180s >&2
 }
 
+# pause_statuses stops deployment statuses until the app is healthy again. The
+# platform upgrades and a mode switch can leave the app Degraded for a moment,
+# and on-health-degraded then reports it as a failed deploy of the last synced
+# commit: on 2026-12-21 that opened a revert PR (closed unmerged). Without its
+# subscriptions the notifications controller sends nothing; enable_statuses
+# applies them again.
+pause_statuses() {
+  [[ -n $(lab_kubectl get configmap argocd-notifications-cm --namespace argocd --ignore-not-found --output json </dev/null \
+    | jq -r '.data.subscriptions // empty') ]] || return 0
+  lab_kubectl patch configmap argocd-notifications-cm --namespace argocd --type json \
+    --patch '[{"op":"remove","path":"/data/subscriptions"}]' >/dev/null </dev/null
+  sleep 5 # the controller reads the ConfigMap through a watch
+  info 'deployment statuses are paused until the app is healthy'
+  trap "printf 'WARNING: deployment statuses are still paused: run LAB_MODE=gitops make lab-up\n' >&2" EXIT
+}
+
 # create_secret NAMESPACE NAME FILTER creates a Secret, unless it exists. FILTER
 # is a jq expression for its values, where $random is a list of random strings.
 # The values go through pipes, never through arguments or files.
@@ -130,11 +146,11 @@ install_ca() {
   info 'the lab CA is ready'
 }
 
-# install_notifications posts deployment statuses to GitHub (ADR-0010), only in
-# gitops mode and only with a token: local-mode commits exist only in the mirror.
+# install_notifications stores the token for deployment statuses (ADR-0010),
+# which are only sent in gitops mode: local-mode commits exist only in the mirror.
 # The token goes through pipes, never through arguments, and is never printed.
 install_notifications() {
-  local secret=argocd-notifications-secret stored code
+  local secret=argocd-notifications-secret code
   if [[ -n ${GITHUB_STATUS_TOKEN:-} ]]; then
     [[ $LAB_MODE == gitops ]] || fail 'GITHUB_STATUS_TOKEN is only used in gitops mode: LAB_MODE=gitops make lab-up'
     code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 --header @- \
@@ -148,7 +164,14 @@ install_notifications() {
     lab_kubectl create secret generic "$secret" --namespace argocd --dry-run=client --output yaml </dev/null \
       | lab_kubectl apply -f - >/dev/null
   fi
-  stored=$(lab_kubectl get secret "$secret" --namespace argocd --output json </dev/null | jq 'has("data") and (.data | has("github-token"))')
+}
+
+# enable_statuses applies the subscriptions once the app is healthy: only in
+# gitops mode, with a stored token.
+enable_statuses() {
+  local stored
+  stored=$(lab_kubectl get secret argocd-notifications-secret --namespace argocd --output json </dev/null \
+    | jq 'has("data") and (.data | has("github-token"))')
   if [[ $LAB_MODE == gitops && $stored == true ]]; then
     lab_kubectl apply -f deploy/argocd/notifications.yaml >/dev/null </dev/null
     info 'deployment statuses are on: Argo CD posts deploy/production to GitHub'
@@ -202,9 +225,12 @@ deploy_app() {
 
 check_prerequisites
 create_cluster
+pause_statuses
 install_platform
 install_release lab-data
 deploy_app
+enable_statuses
+trap - EXIT
 install_release lab-traffic
 info "the lab is up ($SECONDS s): https://localhost:8443. To use kubectl in this terminal:"
 printf 'export KUBECONFIG=%q\n' "$LAB_KUBECONFIG"

@@ -1,0 +1,53 @@
+{
+  "checked_at": "2026-12-21T18:51:46Z",
+  "target": "ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889",
+  "deployed": "ecom-cicd-contract@sha256:e67d1fe81a972c68d959e6dc2e1cd2a47f86af9e67074ba1a980d46f187c3353",
+  "deployed_revision": "86ef7040f729ab40ed628e732e1fe103cb69b453",
+  "live_schema": 18,
+  "target_schema": {
+    "latest": 16,
+    "minimum": 16
+  },
+  "target_in_history": true,
+  "releases_since_target": [
+    {
+      "image": "ecom-cicd-contract 1.0.0",
+      "digest": "sha256:e67d1fe81a972c68d959e6dc2e1cd2a47f86af9e67074ba1a980d46f187c3353",
+      "commit": "86ef704",
+      "labels_readable": true,
+      "breaks_below": 17
+    },
+    {
+      "image": "ecom-cicd-expand 1.0.0",
+      "digest": "sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114",
+      "commit": "274e0bb",
+      "labels_readable": true,
+      "breaks_below": null
+    }
+  ],
+  "labels_compatible": false,
+  "probe": {
+    "ready": {
+      "ok": true,
+      "detail": "returned 200"
+    },
+    "catalog_list": {
+      "ok": false,
+      "detail": "returned 500"
+    },
+    "product_detail": {
+      "ok": false,
+      "detail": "no product id from the catalog list"
+    },
+    "pod_ready": true
+  },
+  "compatible": false,
+  "reasons": [
+    "ecom-cicd-contract 1.0.0 (86ef704) breaks releases below schema 17; the target has 16",
+    "probe: catalog_list: returned 500",
+    "probe: product_detail: no product id from the catalog list"
+  ],
+  "notes": [
+    "a later release that declares no breaks-below is trusted by the labels; only the probe tests it"
+  ]
+}

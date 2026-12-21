@@ -92,10 +92,10 @@ This is where rolling back goes wrong. Measured in [milestone 9](RESULTS.md#mile
 
 | Step | Live schema after it | Safe rollback target |
 |---|---|---|
-| Promote `cicd-expand` | 17 (expand) | 1.0.0 ✅: the trigger keeps `image_url` current |
-| Promote `cicd-contract` | 18 | `cicd-expand` ✅; 1.0.0 ❌ (`breaks-below: 17` is declared, so the compatibility check refuses it) |
+| Promote `cicd-expand` | 17 (expand) | 1.0.1 ✅: the trigger keeps `image_url` current |
+| Promote `cicd-contract` | 18 | `cicd-expand` ✅; 1.0.1 ❌ (`breaks-below: 17` is declared, so `promote-verify` and the compatibility check refuse it) |
 
-The scenario rolls back once from expand to 1.0.0 to show that it's safe, then promotes expand again, then contract.
+The scenario rolls back once from expand to 1.0.1 to show that it's safe, then promotes expand again, then contract. In gitops mode that rollback is GitHub's Revert button on the expand promotion PR. After contract, the only rollback is to expand: a revert of the contract PR does that, and a promotion of 1.0.1 is refused. Measured in [RESULTS.md](RESULTS.md#milestone-10-expand-and-contract).
 
 ## Status token
 

@@ -1,0 +1,1586 @@
+[
+  {
+    "time": "2026-12-21T20:18:21Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/db-bootstrap-rf689",
+    "message": "Successfully assigned ecom/db-bootstrap-rf689 to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:18:21Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "Job/db-bootstrap",
+    "message": "Created pod: db-bootstrap-rf689",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:18:22Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/db-bootstrap-rf689",
+    "message": "Container image \"ghcr.io/mleager/ecom-base:1.0.1@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:18:22Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/db-bootstrap-rf689",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:18:22Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/db-bootstrap-rf689",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:18:24Z",
+    "type": "Normal",
+    "reason": "Completed",
+    "object": "Job/db-bootstrap",
+    "message": "Job completed",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:00Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/migrate-mfp9x",
+    "message": "Successfully assigned ecom/migrate-mfp9x to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:00Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "Job/migrate",
+    "message": "Created pod: migrate-mfp9x",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:01Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/migrate-mfp9x",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:01Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/migrate-mfp9x",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:01Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/migrate-mfp9x",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:03Z",
+    "type": "Normal",
+    "reason": "Completed",
+    "object": "Job/migrate",
+    "message": "Job completed",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:08Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-854cb5cd9c-c4mhx",
+    "message": "Successfully assigned ecom/ecom-854cb5cd9c-c4mhx to ecom-lab-worker2",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:08Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Created pod: ecom-854cb5cd9c-c4mhx",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:08Z",
+    "type": "Normal",
+    "reason": "RolloutUpdated",
+    "object": "Rollout/ecom",
+    "message": "Rollout updated to revision 2",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:08Z",
+    "type": "Normal",
+    "reason": "NewReplicaSetCreated",
+    "object": "Rollout/ecom",
+    "message": "Created ReplicaSet ecom-854cb5cd9c (revision 2)",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:08Z",
+    "type": "Normal",
+    "reason": "RolloutNotCompleted",
+    "object": "Rollout/ecom",
+    "message": "Rollout not completed, started update to revision 2 (854cb5cd9c)",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:08Z",
+    "type": "Normal",
+    "reason": "ScalingReplicaSet",
+    "object": "Rollout/ecom",
+    "message": "Scaled up ReplicaSet ecom-854cb5cd9c (revision 2) from 0 to 1",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:09Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-854cb5cd9c-c4mhx",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:09Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-854cb5cd9c-c4mhx",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:09Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-854cb5cd9c-c4mhx",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:11Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-7c94ff854b-kv5zv",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:11Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Deleted pod: ecom-7c94ff854b-kv5zv",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:11Z",
+    "type": "Normal",
+    "reason": "ScalingReplicaSet",
+    "object": "Rollout/ecom",
+    "message": "Scaled down ReplicaSet ecom-7c94ff854b (revision 1) from 5 to 4",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:11Z",
+    "type": "Normal",
+    "reason": "RolloutStepCompleted",
+    "object": "Rollout/ecom",
+    "message": "Rollout step 1/8 completed (setWeight: 20)",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:26:11Z",
+    "type": "Normal",
+    "reason": "AnalysisRunRunning",
+    "object": "Rollout/ecom",
+    "message": "Background Analysis Run 'ecom-854cb5cd9c-2' Status New: 'Running' Previous: ''",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:29:11Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-854cb5cd9c-vsbcb",
+    "message": "Successfully assigned ecom/ecom-854cb5cd9c-vsbcb to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:29:11Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-854cb5cd9c-vsbcb",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:29:11Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-854cb5cd9c-vsbcb",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:29:11Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-854cb5cd9c-vsbcb",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:29:11Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Created pod: ecom-854cb5cd9c-vsbcb",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:29:11Z",
+    "type": "Normal",
+    "reason": "ScalingReplicaSet",
+    "object": "Rollout/ecom",
+    "message": "Scaled up ReplicaSet ecom-854cb5cd9c (revision 2) from 1 to 2",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:29:13Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-7c94ff854b-2wzx6",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:29:13Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Deleted pod: ecom-7c94ff854b-2wzx6",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:29:13Z",
+    "type": "Normal",
+    "reason": "ScalingReplicaSet",
+    "object": "Rollout/ecom",
+    "message": "Scaled down ReplicaSet ecom-7c94ff854b (revision 1) from 4 to 3",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:29:13Z",
+    "type": "Normal",
+    "reason": "RolloutStepCompleted",
+    "object": "Rollout/ecom",
+    "message": "Rollout step 3/8 completed (setWeight: 40)",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:31:13Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-854cb5cd9c-jxjbs",
+    "message": "Successfully assigned ecom/ecom-854cb5cd9c-jxjbs to ecom-lab-worker2",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:31:13Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-854cb5cd9c-jxjbs",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:31:13Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-854cb5cd9c-jxjbs",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:31:13Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-854cb5cd9c-jxjbs",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:31:13Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Created pod: ecom-854cb5cd9c-jxjbs",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:31:13Z",
+    "type": "Normal",
+    "reason": "ScalingReplicaSet",
+    "object": "Rollout/ecom",
+    "message": "Scaled up ReplicaSet ecom-854cb5cd9c (revision 2) from 2 to 3",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:31:15Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-7c94ff854b-4j6xv",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:31:15Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Deleted pod: ecom-7c94ff854b-4j6xv",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:31:15Z",
+    "type": "Normal",
+    "reason": "ScalingReplicaSet",
+    "object": "Rollout/ecom",
+    "message": "Scaled down ReplicaSet ecom-7c94ff854b (revision 1) from 3 to 2",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:31:15Z",
+    "type": "Normal",
+    "reason": "RolloutStepCompleted",
+    "object": "Rollout/ecom",
+    "message": "Rollout step 5/8 completed (setWeight: 60)",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:33:15Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-854cb5cd9c-4ltzv",
+    "message": "Successfully assigned ecom/ecom-854cb5cd9c-4ltzv to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:33:15Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-854cb5cd9c-4ltzv",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:33:15Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-854cb5cd9c-4ltzv",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:33:15Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-854cb5cd9c-4ltzv",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:33:15Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Created pod: ecom-854cb5cd9c-4ltzv",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:33:15Z",
+    "type": "Normal",
+    "reason": "RolloutResumed",
+    "object": "Rollout/ecom",
+    "message": "Rollout is resumed",
+    "count": 3
+  },
+  {
+    "time": "2026-12-21T20:33:15Z",
+    "type": "Normal",
+    "reason": "RolloutStepCompleted",
+    "object": "Rollout/ecom",
+    "message": "Rollout step 6/8 completed (pause: 2m)",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:33:15Z",
+    "type": "Normal",
+    "reason": "ScalingReplicaSet",
+    "object": "Rollout/ecom",
+    "message": "Scaled up ReplicaSet ecom-854cb5cd9c (revision 2) from 3 to 4",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:33:18Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-7c94ff854b-fzbkc",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:33:18Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Deleted pod: ecom-7c94ff854b-fzbkc",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:33:18Z",
+    "type": "Normal",
+    "reason": "RolloutPaused",
+    "object": "Rollout/ecom",
+    "message": "Rollout is paused (CanaryPauseStep)",
+    "count": 4
+  },
+  {
+    "time": "2026-12-21T20:33:18Z",
+    "type": "Normal",
+    "reason": "ScalingReplicaSet",
+    "object": "Rollout/ecom",
+    "message": "Scaled down ReplicaSet ecom-7c94ff854b (revision 1) from 2 to 1",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:33:18Z",
+    "type": "Normal",
+    "reason": "RolloutStepCompleted",
+    "object": "Rollout/ecom",
+    "message": "Rollout step 7/8 completed (setWeight: 80)",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:18Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-854cb5cd9c-xj4k6",
+    "message": "Successfully assigned ecom/ecom-854cb5cd9c-xj4k6 to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:18Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-854cb5cd9c-xj4k6",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:18Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-854cb5cd9c-xj4k6",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:18Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-854cb5cd9c-xj4k6",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:18Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Created pod: ecom-854cb5cd9c-xj4k6",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:21Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-7c94ff854b-4jrz9",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:21Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Deleted pod: ecom-7c94ff854b-4jrz9",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:21Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-2",
+    "message": "Metric 'canary-traffic' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:21Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-2",
+    "message": "Metric 'canary-error-ratio' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:21Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-2",
+    "message": "Metric 'error-ratio-delta' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:21Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-2",
+    "message": "Metric 'canary-p95' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:21Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-2",
+    "message": "Metric 'latency-ratio' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:21Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-2",
+    "message": "Metric 'service-error-ratio' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:21Z",
+    "type": "Normal",
+    "reason": "AnalysisRunSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-2",
+    "message": "Analysis Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:26Z",
+    "type": "Warning",
+    "reason": "Unhealthy",
+    "object": "Pod/ecom-7c94ff854b-4jrz9",
+    "message": "Readiness probe failed: Get \"https://10.244.2.51:8443/health/ready\": dial tcp 10.244.2.51:8443: connect: connection refused",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:27Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/compat-status-20261221t203526z-qsrs2",
+    "message": "Successfully assigned ecom/compat-status-20261221t203526z-qsrs2 to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:27Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/compat-status-20261221t203526z-qsrs2",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:27Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/compat-status-20261221t203526z-qsrs2",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:27Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/compat-status-20261221t203526z-qsrs2",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:27Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "Job/compat-status-20261221t203526z",
+    "message": "Created pod: compat-status-20261221t203526z-qsrs2",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:31Z",
+    "type": "Normal",
+    "reason": "Completed",
+    "object": "Job/compat-status-20261221t203526z",
+    "message": "Job completed",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:34Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/compat-probe-20261221t203526z",
+    "message": "Successfully assigned ecom/compat-probe-20261221t203526z to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:34Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/compat-probe-20261221t203526z",
+    "message": "Container image \"ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:34Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/compat-probe-20261221t203526z",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:34Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/compat-probe-20261221t203526z",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:35:40Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/compat-probe-20261221t203526z",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:01Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/migrate-q8gnp",
+    "message": "Successfully assigned ecom/migrate-q8gnp to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:01Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/migrate-q8gnp",
+    "message": "Container image \"ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:01Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/migrate-q8gnp",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:01Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/migrate-q8gnp",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:01Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "Job/migrate",
+    "message": "Created pod: migrate-q8gnp",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:04Z",
+    "type": "Normal",
+    "reason": "Completed",
+    "object": "Job/migrate",
+    "message": "Job completed",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:09Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-7c94ff854b-82hdv",
+    "message": "Successfully assigned ecom/ecom-7c94ff854b-82hdv to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:09Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-7c94ff854b-82hdv",
+    "message": "Container image \"ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:09Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-7c94ff854b-82hdv",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:09Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-7c94ff854b-82hdv",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:09Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Created pod: ecom-7c94ff854b-82hdv",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:09Z",
+    "type": "Normal",
+    "reason": "RolloutUpdated",
+    "object": "Rollout/ecom",
+    "message": "Rollout updated to revision 3",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:09Z",
+    "type": "Normal",
+    "reason": "RolloutNotCompleted",
+    "object": "Rollout/ecom",
+    "message": "Rollout not completed, started update to revision 3 (7c94ff854b)",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:11Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-854cb5cd9c-xj4k6",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:41:11Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Deleted pod: ecom-854cb5cd9c-xj4k6",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:44:11Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-7c94ff854b-d6rgw",
+    "message": "Successfully assigned ecom/ecom-7c94ff854b-d6rgw to ecom-lab-worker2",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:44:11Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-7c94ff854b-d6rgw",
+    "message": "Container image \"ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:44:11Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-7c94ff854b-d6rgw",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:44:11Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-7c94ff854b-d6rgw",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:44:11Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Created pod: ecom-7c94ff854b-d6rgw",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:44:13Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-854cb5cd9c-4ltzv",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:44:13Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Deleted pod: ecom-854cb5cd9c-4ltzv",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:46:14Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-7c94ff854b-5fnvc",
+    "message": "Successfully assigned ecom/ecom-7c94ff854b-5fnvc to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:46:14Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-7c94ff854b-5fnvc",
+    "message": "Container image \"ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:46:14Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-7c94ff854b-5fnvc",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:46:14Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-7c94ff854b-5fnvc",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:46:14Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Created pod: ecom-7c94ff854b-5fnvc",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:46:14Z",
+    "type": "Normal",
+    "reason": "RolloutStepCompleted",
+    "object": "Rollout/ecom",
+    "message": "Rollout step 4/8 completed (pause: 2m)",
+    "count": 2
+  },
+  {
+    "time": "2026-12-21T20:46:16Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-854cb5cd9c-vsbcb",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:46:16Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Deleted pod: ecom-854cb5cd9c-vsbcb",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:48:16Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-7c94ff854b-47r8g",
+    "message": "Successfully assigned ecom/ecom-7c94ff854b-47r8g to ecom-lab-worker2",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:48:16Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-7c94ff854b-47r8g",
+    "message": "Container image \"ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:48:16Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-7c94ff854b-47r8g",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:48:16Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-7c94ff854b-47r8g",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:48:16Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Created pod: ecom-7c94ff854b-47r8g",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:48:18Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-854cb5cd9c-jxjbs",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:48:18Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Deleted pod: ecom-854cb5cd9c-jxjbs",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:18Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-7c94ff854b-mntfh",
+    "message": "Successfully assigned ecom/ecom-7c94ff854b-mntfh to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:18Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-7c94ff854b-mntfh",
+    "message": "Container image \"ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:18Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-7c94ff854b-mntfh",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:18Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-7c94ff854b-mntfh",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:18Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Created pod: ecom-7c94ff854b-mntfh",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:20Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-7c94ff854b-3",
+    "message": "Metric 'canary-traffic' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:20Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-7c94ff854b-3",
+    "message": "Metric 'canary-error-ratio' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:20Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-7c94ff854b-3",
+    "message": "Metric 'error-ratio-delta' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:20Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-7c94ff854b-3",
+    "message": "Metric 'canary-p95' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:20Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-7c94ff854b-3",
+    "message": "Metric 'latency-ratio' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:20Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-7c94ff854b-3",
+    "message": "Metric 'service-error-ratio' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:20Z",
+    "type": "Normal",
+    "reason": "AnalysisRunSuccessful",
+    "object": "AnalysisRun/ecom-7c94ff854b-3",
+    "message": "Analysis Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:20Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-854cb5cd9c-c4mhx",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:50:20Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Deleted pod: ecom-854cb5cd9c-c4mhx",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:00Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/migrate-hv98p",
+    "message": "Successfully assigned ecom/migrate-hv98p to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:00Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "Job/migrate",
+    "message": "Created pod: migrate-hv98p",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:01Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/migrate-hv98p",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:01Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/migrate-hv98p",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:01Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/migrate-hv98p",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:03Z",
+    "type": "Normal",
+    "reason": "Completed",
+    "object": "Job/migrate",
+    "message": "Job completed",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:08Z",
+    "type": "Normal",
+    "reason": "RolloutUpdated",
+    "object": "Rollout/ecom",
+    "message": "Rollout updated to revision 4",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:08Z",
+    "type": "Normal",
+    "reason": "RolloutNotCompleted",
+    "object": "Rollout/ecom",
+    "message": "Rollout not completed, started update to revision 4 (854cb5cd9c)",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:09Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-854cb5cd9c-m2fzb",
+    "message": "Successfully assigned ecom/ecom-854cb5cd9c-m2fzb to ecom-lab-worker2",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:09Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-854cb5cd9c-m2fzb",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:09Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-854cb5cd9c-m2fzb",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:09Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-854cb5cd9c-m2fzb",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:09Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Created pod: ecom-854cb5cd9c-m2fzb",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:12Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-7c94ff854b-mntfh",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T20:58:12Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Deleted pod: ecom-7c94ff854b-mntfh",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:01:12Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-854cb5cd9c-xljmz",
+    "message": "Successfully assigned ecom/ecom-854cb5cd9c-xljmz to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:01:12Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-854cb5cd9c-xljmz",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:01:12Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-854cb5cd9c-xljmz",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:01:12Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-854cb5cd9c-xljmz",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:01:12Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Created pod: ecom-854cb5cd9c-xljmz",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:01:12Z",
+    "type": "Normal",
+    "reason": "RolloutStepCompleted",
+    "object": "Rollout/ecom",
+    "message": "Rollout step 2/8 completed (pause: 3m)",
+    "count": 3
+  },
+  {
+    "time": "2026-12-21T21:01:14Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-7c94ff854b-47r8g",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:01:14Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Deleted pod: ecom-7c94ff854b-47r8g",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:03:14Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-854cb5cd9c-svx9j",
+    "message": "Successfully assigned ecom/ecom-854cb5cd9c-svx9j to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:03:14Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-854cb5cd9c-svx9j",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:03:14Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-854cb5cd9c-svx9j",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:03:14Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-854cb5cd9c-svx9j",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:03:14Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Created pod: ecom-854cb5cd9c-svx9j",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:03:17Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-7c94ff854b-5fnvc",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:03:17Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Deleted pod: ecom-7c94ff854b-5fnvc",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:05:17Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-854cb5cd9c-tj6x9",
+    "message": "Successfully assigned ecom/ecom-854cb5cd9c-tj6x9 to ecom-lab-worker2",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:05:17Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-854cb5cd9c-tj6x9",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:05:17Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-854cb5cd9c-tj6x9",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:05:17Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-854cb5cd9c-tj6x9",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:05:17Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Created pod: ecom-854cb5cd9c-tj6x9",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:05:20Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-7c94ff854b-d6rgw",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:05:20Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Deleted pod: ecom-7c94ff854b-d6rgw",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:20Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/ecom-854cb5cd9c-58kt4",
+    "message": "Successfully assigned ecom/ecom-854cb5cd9c-58kt4 to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:20Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/ecom-854cb5cd9c-58kt4",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:20Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/ecom-854cb5cd9c-58kt4",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:20Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/ecom-854cb5cd9c-58kt4",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:20Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "ReplicaSet/ecom-854cb5cd9c",
+    "message": "Created pod: ecom-854cb5cd9c-58kt4",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:20Z",
+    "type": "Normal",
+    "reason": "RolloutStepCompleted",
+    "object": "Rollout/ecom",
+    "message": "Rollout step 8/8 completed (pause: 2m)",
+    "count": 3
+  },
+  {
+    "time": "2026-12-21T21:07:22Z",
+    "type": "Normal",
+    "reason": "Killing",
+    "object": "Pod/ecom-7c94ff854b-82hdv",
+    "message": "Stopping container api",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:22Z",
+    "type": "Normal",
+    "reason": "SuccessfulDelete",
+    "object": "ReplicaSet/ecom-7c94ff854b",
+    "message": "Deleted pod: ecom-7c94ff854b-82hdv",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:22Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-4",
+    "message": "Metric 'canary-traffic' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:22Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-4",
+    "message": "Metric 'canary-error-ratio' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:22Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-4",
+    "message": "Metric 'error-ratio-delta' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:22Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-4",
+    "message": "Metric 'canary-p95' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:22Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-4",
+    "message": "Metric 'latency-ratio' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:22Z",
+    "type": "Normal",
+    "reason": "MetricSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-4",
+    "message": "Metric 'service-error-ratio' Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:22Z",
+    "type": "Normal",
+    "reason": "AnalysisRunSuccessful",
+    "object": "AnalysisRun/ecom-854cb5cd9c-4",
+    "message": "Analysis Completed. Result: Successful",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:30Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/compat-status-20261221t210729z-8rkjr",
+    "message": "Successfully assigned ecom/compat-status-20261221t210729z-8rkjr to ecom-lab-worker",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:30Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/compat-status-20261221t210729z-8rkjr",
+    "message": "Container image \"ghcr.io/mleager/ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:30Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/compat-status-20261221t210729z-8rkjr",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:30Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/compat-status-20261221t210729z-8rkjr",
+    "message": "Container started",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:30Z",
+    "type": "Normal",
+    "reason": "SuccessfulCreate",
+    "object": "Job/compat-status-20261221t210729z",
+    "message": "Created pod: compat-status-20261221t210729z-8rkjr",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:34Z",
+    "type": "Normal",
+    "reason": "Completed",
+    "object": "Job/compat-status-20261221t210729z",
+    "message": "Job completed",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:36Z",
+    "type": "Normal",
+    "reason": "Scheduled",
+    "object": "Pod/compat-probe-20261221t210729z",
+    "message": "Successfully assigned ecom/compat-probe-20261221t210729z to ecom-lab-worker2",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:37Z",
+    "type": "Normal",
+    "reason": "Pulled",
+    "object": "Pod/compat-probe-20261221t210729z",
+    "message": "Container image \"ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889\" already present on machine and can be accessed by the pod",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:37Z",
+    "type": "Normal",
+    "reason": "Created",
+    "object": "Pod/compat-probe-20261221t210729z",
+    "message": "Container created",
+    "count": 1
+  },
+  {
+    "time": "2026-12-21T21:07:37Z",
+    "type": "Normal",
+    "reason": "Started",
+    "object": "Pod/compat-probe-20261221t210729z",
+    "message": "Container started",
+    "count": 1
+  }
+]
