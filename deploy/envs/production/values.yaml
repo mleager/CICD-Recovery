@@ -2,10 +2,10 @@
 # image.* changes only through the promotion workflow or a revert. The first
 # value, 1.0.0, was the one exception: it predates the release workflow.
 image:
-  repository: ghcr.io/mleager/ecom-base
-  version: 1.0.1
-  digest: sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889
-  variant: base
+  repository: ghcr.io/mleager/ecom-cicd-expand
+  version: 1.0.0
+  digest: sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114
+  variant: cicd-expand
 
 config:
   frontendOrigin: https://localhost:8443
