@@ -42,7 +42,7 @@ lab_kubectl get events --namespace ecom --output json </dev/null \
   | jq '[.items[] | {time: (.eventTime // .lastTimestamp // .firstTimestamp), type, reason,
       object: "\(.involvedObject.kind)/\(.involvedObject.name)", message, count}] | sort_by(.time)' >"$out/events.json"
 cp "$state"/check-*.txt "$out/" 2>/dev/null || true
-cp "$state"/compat-check.json "$out/" 2>/dev/null || true
+cp "$state"/compat-check*.json "$out/" 2>/dev/null || true
 
 # --- GitHub record (gitops mode with deployment statuses; ADR-0010) ------------
 # What GitHub shows for each commit Argo CD synced in the window: its
