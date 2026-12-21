@@ -5,7 +5,7 @@
 | Mode | `gitops` |
 | Stable release | `sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889`, commit `0a034959b83d` |
 | Released | `ghcr.io/mleager/ecom-cicd-faulty-release:1.0.0@sha256:208eb608b16cc3b5a6f6a4dc2e128eab915f170ac3bf599ff523a6a213b7fb01` |
-| Staged commit | `the merged P` |
+| Staged commit | the merged PR |
 | Outcome | **aborted** (expected aborted) |
 | Abort | 2026-12-19T21:46:30Z: RolloutAborted: Rollout aborted update to revision 30: Background analysis phase error/failed: Metric "canary-error-ratio" assessed Failed due to failed (2) > failureLimit (1) (92 s after the first canary pod was created) |
 | Window | 2026-12-19T21:40:11Z to 2026-12-19T22:00:00Z |

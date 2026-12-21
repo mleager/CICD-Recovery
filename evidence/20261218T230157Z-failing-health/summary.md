@@ -5,7 +5,7 @@
 | Mode | `gitops` |
 | Stable release | `sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889`, commit `10949d67ad63` |
 | Change | `config.databaseCAConfigMap: lab-untrusted-ca` (configuration only, same image) |
-| Staged commit | `the merged P` |
+| Staged commit | the merged PR |
 | Outcome | **aborted** (expected aborted) |
 | Abort | 2026-12-18T23:10:36Z: RolloutAborted: Rollout aborted update to revision 20: ReplicaSet "ecom-bcb99b8b4" has timed out progressing. (301 s after the first canary pod was created) |
 | Window | 2026-12-18T23:01:57Z to 2026-12-18T23:15:38Z |

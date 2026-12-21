@@ -1,0 +1,80 @@
+| Time (UTC) | Event |
+|---|---|
+| 2026-12-21T19:25:12Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T19:25:12Z | analysis canary-p95: Successful ([0.004802042745167498]) |
+| 2026-12-21T19:25:12Z | analysis canary-traffic: Successful ([1896.7860163636362]) |
+| 2026-12-21T19:25:12Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T19:25:12Z | analysis latency-ratio: Successful ([0.09604085490334996]) |
+| 2026-12-21T19:25:12Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T19:25:30Z | Job/compat-status-20261221t192529z: Created pod: compat-status-20261221t192529z-x65m5 |
+| 2026-12-21T19:25:45Z | scenario started (local mode) |
+| 2026-12-21T19:27:00Z | Argo CD sync of 313cfd4 started |
+| 2026-12-21T19:27:00Z | Job/migrate: Created pod: migrate-pntr9 |
+| 2026-12-21T19:27:09Z | Argo CD sync of 313cfd4 finished |
+| 2026-12-21T19:27:09Z | first canary pod created |
+| 2026-12-21T19:27:12Z | first canary pod ready |
+| 2026-12-21T19:27:13Z | change seen on the Rollout: ecom-cicd-contract 1.0.0 |
+| 2026-12-21T19:31:42Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T19:31:42Z | analysis canary-p95: Successful ([0.004829379482862215]) |
+| 2026-12-21T19:31:42Z | analysis canary-traffic: Successful ([793.964922077922]) |
+| 2026-12-21T19:31:42Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T19:31:42Z | analysis latency-ratio: Successful ([0.09658758965724429]) |
+| 2026-12-21T19:31:42Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T19:32:12Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T19:32:12Z | analysis canary-p95: Successful ([0.004827809208363791]) |
+| 2026-12-21T19:32:12Z | analysis canary-traffic: Successful ([922.7355981818181]) |
+| 2026-12-21T19:32:12Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T19:32:12Z | analysis latency-ratio: Successful ([0.09655618416727582]) |
+| 2026-12-21T19:32:12Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T19:32:42Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T19:32:42Z | analysis canary-p95: Successful ([0.004790908763635181]) |
+| 2026-12-21T19:32:42Z | analysis canary-traffic: Successful ([1042.2290181818182]) |
+| 2026-12-21T19:32:42Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T19:32:42Z | analysis latency-ratio: Successful ([0.09581817527270362]) |
+| 2026-12-21T19:32:42Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T19:33:12Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T19:33:12Z | analysis canary-p95: Successful ([0.004786425648916566]) |
+| 2026-12-21T19:33:12Z | analysis canary-traffic: Successful ([1173.9856363636363]) |
+| 2026-12-21T19:33:12Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T19:33:12Z | analysis latency-ratio: Successful ([0.0957285129783313]) |
+| 2026-12-21T19:33:12Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T19:33:42Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T19:33:42Z | analysis canary-p95: Successful ([0.004787280791302447]) |
+| 2026-12-21T19:33:42Z | analysis canary-traffic: Successful ([1281.138109090909]) |
+| 2026-12-21T19:33:42Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T19:33:42Z | analysis latency-ratio: Successful ([0.09574561582604893]) |
+| 2026-12-21T19:33:42Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T19:34:12Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T19:34:12Z | analysis canary-p95: Successful ([0.004799269755974188]) |
+| 2026-12-21T19:34:12Z | analysis canary-traffic: Successful ([1392.4304]) |
+| 2026-12-21T19:34:12Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T19:34:12Z | analysis latency-ratio: Successful ([0.09598539511948376]) |
+| 2026-12-21T19:34:12Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T19:34:42Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T19:34:42Z | analysis canary-p95: Successful ([0.004815354009594254]) |
+| 2026-12-21T19:34:42Z | analysis canary-traffic: Successful ([1501.3498]) |
+| 2026-12-21T19:34:42Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T19:34:42Z | analysis latency-ratio: Successful ([0.09630708019188508]) |
+| 2026-12-21T19:34:42Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T19:35:12Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T19:35:12Z | analysis canary-p95: Successful ([0.004818324306277759]) |
+| 2026-12-21T19:35:12Z | analysis canary-traffic: Successful ([1645.3375018181816]) |
+| 2026-12-21T19:35:12Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T19:35:12Z | analysis latency-ratio: Successful ([0.09636648612555518]) |
+| 2026-12-21T19:35:12Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T19:35:42Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T19:35:42Z | analysis canary-p95: Successful ([0.004806703320458044]) |
+| 2026-12-21T19:35:42Z | analysis canary-traffic: Successful ([1762.5334636363634]) |
+| 2026-12-21T19:35:42Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T19:35:42Z | analysis latency-ratio: Successful ([0.09613406640916086]) |
+| 2026-12-21T19:35:42Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T19:36:12Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T19:36:12Z | analysis canary-p95: Successful ([0.0048137745378835]) |
+| 2026-12-21T19:36:12Z | analysis canary-traffic: Successful ([1881.3368363636362]) |
+| 2026-12-21T19:36:12Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T19:36:12Z | analysis latency-ratio: Successful ([0.09627549075766999]) |
+| 2026-12-21T19:36:12Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T19:36:26Z | outcome seen: promoted |
+| 2026-12-21T19:36:28Z | Job/compat-status-20261221t193627z: Created pod: compat-status-20261221t193627z-mvqv2 |
+| 2026-12-21T19:36:41Z | Job/compat-status-20261221t193640z: Created pod: compat-status-20261221t193640z-ddm92 |
+| null | containment checked |

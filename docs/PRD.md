@@ -103,7 +103,7 @@ The numbers are **targets**, set before any experiment. [RESULTS.md](RESULTS.md)
 | Faulty release (FR-041) | The AnalysisRun fails on canary 5xx ratio, the Rollout is `Degraded` (aborted), every serving pod runs the stable digest, and the revert PR restores `Healthy`. NFR-004 and NFR-005 are measured. |
 | Failing health checks (FR-042) | The canary pods are never ready and receive no requests. The rollout aborts at its progress deadline. Stable error ratio is unchanged. |
 | Unsafe migration (FR-043) | The evidence shows stable pods failing after the migration Job, the app rollback leaving the errors in place, the operational recovery restoring service, and the timeline separating app rollback from database recovery. |
-| Expand and contract (FR-044) | No 5xx increase during either step. Rolling back from expand to 1.0.0 is shown to be safe. |
+| Expand and contract (FR-044) | No 5xx increase during either step. Rolling back from expand to 1.0.1 is shown to be safe. |
 
 ## Out of scope
 

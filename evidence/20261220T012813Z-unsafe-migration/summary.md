@@ -5,7 +5,7 @@
 | Mode | `gitops` |
 | Stable release | `sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889`, commit `f4f5e93cdb66` |
 | Released | `ghcr.io/mleager/ecom-cicd-unsafe-migration:1.0.0@sha256:158a9ab9894bb3d52794863b43b90b9d746f7d88af5dcf38c3c49a4f496d61af` |
-| Staged commit | `the merged P` |
+| Staged commit | the merged PR |
 | Outcome | **aborted** (expected aborted) |
 | Abort | 2026-12-20T01:34:32Z: RolloutAborted: Rollout aborted update to revision 2: Background analysis phase error/failed: Metric "service-error-ratio" assessed Failed due to failed (2) > failureLimit (1) (93 s after the first canary pod was created) |
 | Window | 2026-12-20T01:28:13Z to 2026-12-20T01:40:39Z |

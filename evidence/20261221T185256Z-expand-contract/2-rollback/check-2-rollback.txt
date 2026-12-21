@@ -1,0 +1,6 @@
+PASS  the step was promoted: the Rollout is Healthy on 85aef8f79e4e
+PASS  no AnalysisRun of this step's canary failed
+      5xx ratio over the 554 s since the change reached the Rollout: 0
+PASS  the 5xx ratio over the step is below 0.01
+      live schema: 17
+PASS  the live schema is still 17: the rollback kept the expand migration

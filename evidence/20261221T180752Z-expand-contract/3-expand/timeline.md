@@ -1,0 +1,84 @@
+| Time (UTC) | Event |
+|---|---|
+| 2026-12-21T18:28:42Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T18:28:42Z | analysis canary-p95: Successful ([0.004813974189637642]) |
+| 2026-12-21T18:28:42Z | analysis canary-traffic: Successful ([1770.4468636363636]) |
+| 2026-12-21T18:28:42Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T18:28:42Z | analysis latency-ratio: Successful ([0.09627948379275283]) |
+| 2026-12-21T18:28:42Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T18:29:12Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T18:29:12Z | analysis canary-p95: Successful ([0.004812629422966742]) |
+| 2026-12-21T18:29:12Z | analysis canary-traffic: Successful ([1886.3719563636362]) |
+| 2026-12-21T18:29:12Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T18:29:12Z | analysis latency-ratio: Successful ([0.09625258845933483]) |
+| 2026-12-21T18:29:12Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T18:29:30Z | scenario started (local mode) |
+| 2026-12-21T18:30:59Z | Argo CD sync of 274e0bb started |
+| 2026-12-21T18:31:00Z | Job/migrate: Created pod: migrate-w59tb |
+| 2026-12-21T18:31:08Z | Argo CD sync of 274e0bb finished |
+| 2026-12-21T18:31:08Z | first canary pod created |
+| 2026-12-21T18:31:09Z | change seen on the Rollout: ecom-cicd-expand 1.0.0 |
+| 2026-12-21T18:31:10Z | first canary pod ready |
+| 2026-12-21T18:35:40Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T18:35:40Z | analysis canary-p95: Successful ([0.004848244542497791]) |
+| 2026-12-21T18:35:40Z | analysis canary-traffic: Successful ([823.3542727272727]) |
+| 2026-12-21T18:35:40Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T18:35:40Z | analysis latency-ratio: Successful ([0.09696489084995583]) |
+| 2026-12-21T18:35:40Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T18:36:10Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T18:36:10Z | analysis canary-p95: Successful ([0.004864622276052682]) |
+| 2026-12-21T18:36:10Z | analysis canary-traffic: Successful ([921.6690818181818]) |
+| 2026-12-21T18:36:10Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T18:36:10Z | analysis latency-ratio: Successful ([0.09729244552105364]) |
+| 2026-12-21T18:36:10Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T18:36:40Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T18:36:40Z | analysis canary-p95: Successful ([0.004851692166572126]) |
+| 2026-12-21T18:36:40Z | analysis canary-traffic: Successful ([1040.9366363636364]) |
+| 2026-12-21T18:36:40Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T18:36:40Z | analysis latency-ratio: Successful ([0.09703384333144252]) |
+| 2026-12-21T18:36:40Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T18:37:10Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T18:37:10Z | analysis canary-p95: Successful ([0.004878273925084883]) |
+| 2026-12-21T18:37:10Z | analysis canary-traffic: Successful ([1170.5220818181817]) |
+| 2026-12-21T18:37:10Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T18:37:10Z | analysis latency-ratio: Successful ([0.09756547850169765]) |
+| 2026-12-21T18:37:10Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T18:37:40Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T18:37:40Z | analysis canary-p95: Successful ([0.004870101520003068]) |
+| 2026-12-21T18:37:40Z | analysis canary-traffic: Successful ([1325.7887727272728]) |
+| 2026-12-21T18:37:40Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T18:37:40Z | analysis latency-ratio: Successful ([0.09740203040006136]) |
+| 2026-12-21T18:37:40Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T18:38:10Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T18:38:10Z | analysis canary-p95: Successful ([0.0048559932396297625]) |
+| 2026-12-21T18:38:10Z | analysis canary-traffic: Successful ([1435.0954172727272]) |
+| 2026-12-21T18:38:10Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T18:38:10Z | analysis latency-ratio: Successful ([0.09711986479259524]) |
+| 2026-12-21T18:38:10Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T18:38:40Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T18:38:40Z | analysis canary-p95: Successful ([0.004833704522814191]) |
+| 2026-12-21T18:38:40Z | analysis canary-traffic: Successful ([1511.9275363636361]) |
+| 2026-12-21T18:38:40Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T18:38:40Z | analysis latency-ratio: Successful ([0.0966740904562838]) |
+| 2026-12-21T18:38:40Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T18:39:10Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T18:39:10Z | analysis canary-p95: Successful ([0.004804442732903705]) |
+| 2026-12-21T18:39:10Z | analysis canary-traffic: Successful ([1618.1875613636362]) |
+| 2026-12-21T18:39:10Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T18:39:10Z | analysis latency-ratio: Successful ([0.09608885465807408]) |
+| 2026-12-21T18:39:10Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T18:39:40Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T18:39:40Z | analysis canary-p95: Successful ([0.00481998834696727]) |
+| 2026-12-21T18:39:40Z | analysis canary-traffic: Successful ([1719.0535987012986]) |
+| 2026-12-21T18:39:40Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T18:39:40Z | analysis latency-ratio: Successful ([0.09639976693934539]) |
+| 2026-12-21T18:39:40Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T18:40:10Z | analysis canary-error-ratio: Successful ([0]) |
+| 2026-12-21T18:40:10Z | analysis canary-p95: Successful ([0.004819457688870687]) |
+| 2026-12-21T18:40:10Z | analysis canary-traffic: Successful ([1863.9229090909091]) |
+| 2026-12-21T18:40:10Z | analysis error-ratio-delta: Successful ([0]) |
+| 2026-12-21T18:40:10Z | analysis latency-ratio: Successful ([0.09638915377741374]) |
+| 2026-12-21T18:40:10Z | analysis service-error-ratio: Successful ([0]) |
+| 2026-12-21T18:40:21Z | outcome seen: promoted |
+| 2026-12-21T18:40:24Z | Job/compat-status-20261221t184023z: Created pod: compat-status-20261221t184023z-jqgw8 |
+| null | containment checked |

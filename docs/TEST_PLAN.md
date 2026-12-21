@@ -56,7 +56,7 @@ Each `check.sh` reads the cluster and Prometheus, and exits 0 only when every li
 | `faulty-release` | An AnalysisRun has phase `Failed` with `canary-error-ratio` failing; Rollout `status.abort == true`; every running `ecom` pod has the stable digest (1.0.1); stable 5xx ratio after the abort is below 0.01; after the revert (gitops) or the mirror reset (local) the Rollout is `Healthy` on the stable digest |
 | `failing-health` | No canary pod was ever ready (`kube_pod_status_ready` from kube-state-metrics); canary request count is 0; the abort reason is the progress deadline; no AnalysisRun of the canary failed; every running pod is on the stable template; stable 5xx ratio is below 0.01 |
 | `unsafe-migration` | Live schema is 17 after the abort; `service-error-ratio` failed and `canary-error-ratio` never did; the Rollout aborted; the stable 5xx ratio since the migration is above 0.5; `compat-check` against 1.0.1 says incompatible; in gitops mode, the automatic revert PR was closed unmerged. After the roll forward: `Healthy` on the variant, every pod runs it, and the 5xx ratio is below 0.01 |
-| `expand-contract` | No measurement of `service-error-ratio` failed during either rollout; the rollback to 1.0.0 after expand completed healthy; `compat-check` refuses 1.0.0 after contract and accepts `cicd-expand` |
+| `expand-contract` | After each of the four steps: the Rollout is `Healthy` on the step's release, no AnalysisRun of its canary failed, and the 5xx ratio over the step is below 0.01. Expand: schema 17, the trigger copies writes both ways, `compat-check` accepts 1.0.1. Rollback to 1.0.1: schema still 17. Contract: schema 18, `image_url` gone, `compat-check` refuses 1.0.1 by labels and probe and accepts `cicd-expand` |
 
 ## What isn't tested here
 

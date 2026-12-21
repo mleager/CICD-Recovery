@@ -1,0 +1,42 @@
+{
+  "checked_at": "2026-12-21T21:07:42Z",
+  "target": "ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889",
+  "deployed": "ecom-cicd-expand@sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114",
+  "deployed_revision": "c5a76ead07171e23360b740bce5d4e418ac0e823",
+  "live_schema": 17,
+  "target_schema": {
+    "latest": 16,
+    "minimum": 16
+  },
+  "target_in_history": true,
+  "releases_since_target": [
+    {
+      "image": "ecom-cicd-expand 1.0.0",
+      "digest": "sha256:2cafaf458d18c274a414ee0519a8be9b80b37fce3ac7831f453dc9c473f11114",
+      "commit": "8491d02",
+      "labels_readable": true,
+      "breaks_below": null
+    }
+  ],
+  "labels_compatible": true,
+  "probe": {
+    "ready": {
+      "ok": true,
+      "detail": "returned 200"
+    },
+    "catalog_list": {
+      "ok": true,
+      "detail": "returned 42 products"
+    },
+    "product_detail": {
+      "ok": true,
+      "detail": "returned the product"
+    },
+    "pod_ready": true
+  },
+  "compatible": true,
+  "reasons": [],
+  "notes": [
+    "a later release that declares no breaks-below is trusted by the labels; only the probe tests it"
+  ]
+}

@@ -148,7 +148,7 @@ fi
     "| Stable release | `\(.base_digest)`, commit `\(.base_revision[0:12])` |",
     if .kind == "config" then "| Change | `\(.change)` (configuration only, same image) |"
     else "| Released | `\(.target_repository):\(.target_version)@\(.target_digest)` |" end,
-    "| Staged commit | `\(.staged_revision // "the merged PR" | .[0:12])` |",
+    "| Staged commit | \(.staged_revision | if . then "`\(.[0:12])`" else "the merged PR" end) |",
     "| Outcome | **\($o)** (expected \(.expected_outcome)) |",
     "| Abort | \($abort) |",
     "| Window | \(.started_at) to \(.finished_at) |"' "$state/state.json"

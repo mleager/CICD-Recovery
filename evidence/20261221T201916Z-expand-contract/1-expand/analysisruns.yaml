@@ -1,0 +1,418 @@
+apiVersion: v1
+items:
+  - apiVersion: argoproj.io/v1alpha1
+    kind: AnalysisRun
+    metadata:
+      annotations:
+        rollout.argoproj.io/revision: "2"
+      creationTimestamp: "2026-12-21T20:26:11Z"
+      generation: 21
+      labels:
+        app.kubernetes.io/component: api
+        app.kubernetes.io/name: ecom
+        rollout-type: Background
+        rollouts-pod-template-hash: 854cb5cd9c
+      name: ecom-854cb5cd9c-2
+      namespace: ecom
+      ownerReferences:
+        - apiVersion: argoproj.io/v1alpha1
+          blockOwnerDeletion: true
+          controller: true
+          kind: Rollout
+          name: ecom
+          uid: 7f3fd27b-56df-4240-97f4-7075948eced3
+      resourceVersion: "251213"
+      uid: d37b2464-16c8-4940-8318-92159a1af875
+    spec:
+      args:
+        - name: canary-hash
+          value: 854cb5cd9c
+        - name: stable-hash
+          value: 7c94ff854b
+      metrics:
+        - consecutiveErrorLimit: 4
+          failureCondition: "false"
+          failureLimit: 1
+          initialDelay: 1m
+          interval: 30s
+          name: canary-traffic
+          provider:
+            prometheus:
+              address: http://monitoring-prometheus.monitoring.svc:9090
+              authentication:
+                oauth2: {}
+                sigv4: {}
+              query: sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="{{args.canary-hash}}"}[2m])) or vector(0)
+          successCondition: result[0] >= 100
+        - consecutiveErrorLimit: 4
+          failureCondition: result[0] >= 0.01
+          failureLimit: 1
+          initialDelay: 1m
+          interval: 30s
+          name: canary-error-ratio
+          provider:
+            prometheus:
+              address: http://monitoring-prometheus.monitoring.svc:9090
+              authentication:
+                oauth2: {}
+                sigv4: {}
+              query: (sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="{{args.canary-hash}}", http_response_status_class="5xx"}[2m])) or vector(0)) / sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="{{args.canary-hash}}"}[2m]))
+          successCondition: result[0] < 0.01
+        - consecutiveErrorLimit: 4
+          failureCondition: result[0] > 0.005
+          failureLimit: 1
+          initialDelay: 1m
+          interval: 30s
+          name: error-ratio-delta
+          provider:
+            prometheus:
+              address: http://monitoring-prometheus.monitoring.svc:9090
+              authentication:
+                oauth2: {}
+                sigv4: {}
+              query: ((sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="{{args.canary-hash}}", http_response_status_class="5xx"}[2m])) or vector(0)) / sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="{{args.canary-hash}}"}[2m]))) - ((sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="{{args.stable-hash}}", http_response_status_class="5xx"}[2m])) or vector(0)) / sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="{{args.stable-hash}}"}[2m])))
+          successCondition: result[0] <= 0.005
+        - consecutiveErrorLimit: 4
+          failureCondition: result[0] >= 0.5
+          failureLimit: 1
+          initialDelay: 1m
+          interval: 30s
+          name: canary-p95
+          provider:
+            prometheus:
+              address: http://monitoring-prometheus.monitoring.svc:9090
+              authentication:
+                oauth2: {}
+                sigv4: {}
+              query: histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{namespace="ecom", rollouts_pod_template_hash="{{args.canary-hash}}"}[2m])))
+          successCondition: result[0] < 0.5
+        - consecutiveErrorLimit: 4
+          failureCondition: result[0] > 1.5
+          failureLimit: 1
+          initialDelay: 1m
+          interval: 30s
+          name: latency-ratio
+          provider:
+            prometheus:
+              address: http://monitoring-prometheus.monitoring.svc:9090
+              authentication:
+                oauth2: {}
+                sigv4: {}
+              query: (histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{namespace="ecom", rollouts_pod_template_hash="{{args.canary-hash}}"}[2m])))) / clamp_min(histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{namespace="ecom", rollouts_pod_template_hash="{{args.stable-hash}}"}[2m]))), 0.05)
+          successCondition: result[0] <= 1.5
+        - consecutiveErrorLimit: 4
+          failureCondition: result[0] >= 0.02
+          failureLimit: 1
+          initialDelay: 1m
+          interval: 30s
+          name: service-error-ratio
+          provider:
+            prometheus:
+              address: http://monitoring-prometheus.monitoring.svc:9090
+              authentication:
+                oauth2: {}
+                sigv4: {}
+              query: (sum(increase(http_server_request_duration_seconds_count{namespace="ecom", http_response_status_class="5xx"}[2m])) or vector(0)) / sum(increase(http_server_request_duration_seconds_count{namespace="ecom"}[2m]))
+          successCondition: result[0] < 0.02
+      terminate: true
+    status:
+      completedAt: "2026-12-21T20:35:21Z"
+      dryRunSummary: {}
+      message: Run Terminated
+      metricResults:
+        - consecutiveSuccess: 17
+          count: 17
+          measurements:
+            - finishedAt: "2026-12-21T20:30:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:30:41Z"
+              value: '[801.7199670454545]'
+            - finishedAt: "2026-12-21T20:31:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:31:11Z"
+              value: '[933.0299]'
+            - finishedAt: "2026-12-21T20:31:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:31:41Z"
+              value: '[1073.014818181818]'
+            - finishedAt: "2026-12-21T20:32:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:32:11Z"
+              value: '[1193.2363818181818]'
+            - finishedAt: "2026-12-21T20:32:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:32:41Z"
+              value: '[1308.656968181818]'
+            - finishedAt: "2026-12-21T20:33:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:33:11Z"
+              value: '[1404.6257636363634]'
+            - finishedAt: "2026-12-21T20:33:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:33:41Z"
+              value: '[1516.1108636363635]'
+            - finishedAt: "2026-12-21T20:34:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:34:11Z"
+              value: '[1625.7856704545454]'
+            - finishedAt: "2026-12-21T20:34:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:34:41Z"
+              value: '[1739.4686233766233]'
+            - finishedAt: "2026-12-21T20:35:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:35:11Z"
+              value: '[1855.424618181818]'
+          metadata:
+            ResolvedPrometheusQuery: sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="854cb5cd9c"}[2m])) or vector(0)
+          name: canary-traffic
+          phase: Successful
+          successful: 17
+        - consecutiveSuccess: 17
+          count: 17
+          measurements:
+            - finishedAt: "2026-12-21T20:30:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:30:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:31:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:31:11Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:31:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:31:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:32:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:32:11Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:32:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:32:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:33:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:33:11Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:33:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:33:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:34:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:34:11Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:34:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:34:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:35:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:35:11Z"
+              value: '[0]'
+          metadata:
+            ResolvedPrometheusQuery: ((sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="854cb5cd9c", http_response_status_class="5xx"}[2m])) or vector(0)) / sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="854cb5cd9c"}[2m]))) - ((sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="7c94ff854b", http_response_status_class="5xx"}[2m])) or vector(0)) / sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="7c94ff854b"}[2m])))
+          name: error-ratio-delta
+          phase: Successful
+          successful: 17
+        - consecutiveSuccess: 17
+          count: 17
+          measurements:
+            - finishedAt: "2026-12-21T20:30:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:30:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:31:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:31:11Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:31:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:31:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:32:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:32:11Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:32:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:32:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:33:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:33:11Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:33:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:33:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:34:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:34:11Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:34:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:34:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:35:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:35:11Z"
+              value: '[0]'
+          metadata:
+            ResolvedPrometheusQuery: (sum(increase(http_server_request_duration_seconds_count{namespace="ecom", http_response_status_class="5xx"}[2m])) or vector(0)) / sum(increase(http_server_request_duration_seconds_count{namespace="ecom"}[2m]))
+          name: service-error-ratio
+          phase: Successful
+          successful: 17
+        - consecutiveSuccess: 17
+          count: 17
+          measurements:
+            - finishedAt: "2026-12-21T20:30:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:30:41Z"
+              value: '[0.004799634030263335]'
+            - finishedAt: "2026-12-21T20:31:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:31:11Z"
+              value: '[0.004798984167465082]'
+            - finishedAt: "2026-12-21T20:31:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:31:41Z"
+              value: '[0.004812530969415253]'
+            - finishedAt: "2026-12-21T20:32:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:32:11Z"
+              value: '[0.00480563114754859]'
+            - finishedAt: "2026-12-21T20:32:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:32:41Z"
+              value: '[0.004808887719647088]'
+            - finishedAt: "2026-12-21T20:33:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:33:11Z"
+              value: '[0.004800284218789687]'
+            - finishedAt: "2026-12-21T20:33:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:33:41Z"
+              value: '[0.0048023233847093215]'
+            - finishedAt: "2026-12-21T20:34:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:34:11Z"
+              value: '[0.0047991269594500644]'
+            - finishedAt: "2026-12-21T20:34:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:34:41Z"
+              value: '[0.004801366114467739]'
+            - finishedAt: "2026-12-21T20:35:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:35:11Z"
+              value: '[0.004794681599070785]'
+          metadata:
+            ResolvedPrometheusQuery: histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{namespace="ecom", rollouts_pod_template_hash="854cb5cd9c"}[2m])))
+          name: canary-p95
+          phase: Successful
+          successful: 17
+        - consecutiveSuccess: 17
+          count: 17
+          measurements:
+            - finishedAt: "2026-12-21T20:30:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:30:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:31:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:31:11Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:31:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:31:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:32:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:32:11Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:32:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:32:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:33:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:33:11Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:33:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:33:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:34:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:34:11Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:34:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:34:41Z"
+              value: '[0]'
+            - finishedAt: "2026-12-21T20:35:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:35:11Z"
+              value: '[0]'
+          metadata:
+            ResolvedPrometheusQuery: (sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="854cb5cd9c", http_response_status_class="5xx"}[2m])) or vector(0)) / sum(increase(http_server_request_duration_seconds_count{namespace="ecom", rollouts_pod_template_hash="854cb5cd9c"}[2m]))
+          name: canary-error-ratio
+          phase: Successful
+          successful: 17
+        - consecutiveSuccess: 17
+          count: 17
+          measurements:
+            - finishedAt: "2026-12-21T20:30:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:30:41Z"
+              value: '[0.0959926806052667]'
+            - finishedAt: "2026-12-21T20:31:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:31:11Z"
+              value: '[0.09597968334930163]'
+            - finishedAt: "2026-12-21T20:31:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:31:41Z"
+              value: '[0.09625061938830505]'
+            - finishedAt: "2026-12-21T20:32:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:32:11Z"
+              value: '[0.0961126229509718]'
+            - finishedAt: "2026-12-21T20:32:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:32:41Z"
+              value: '[0.09617775439294175]'
+            - finishedAt: "2026-12-21T20:33:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:33:11Z"
+              value: '[0.09600568437579374]'
+            - finishedAt: "2026-12-21T20:33:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:33:41Z"
+              value: '[0.09604646769418643]'
+            - finishedAt: "2026-12-21T20:34:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:34:11Z"
+              value: '[0.09598253918900128]'
+            - finishedAt: "2026-12-21T20:34:41Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:34:41Z"
+              value: '[0.09602732228935477]'
+            - finishedAt: "2026-12-21T20:35:11Z"
+              phase: Successful
+              startedAt: "2026-12-21T20:35:11Z"
+              value: '[0.09589363384416819]'
+          metadata:
+            ResolvedPrometheusQuery: (histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{namespace="ecom", rollouts_pod_template_hash="854cb5cd9c"}[2m])))) / clamp_min(histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{namespace="ecom", rollouts_pod_template_hash="7c94ff854b"}[2m]))), 0.05)
+          name: latency-ratio
+          phase: Successful
+          successful: 17
+      phase: Successful
+      runSummary:
+        count: 6
+        successful: 6
+      startedAt: "2026-12-21T20:26:11Z"
+kind: List
+metadata:
+  resourceVersion: ""

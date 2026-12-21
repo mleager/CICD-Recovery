@@ -288,3 +288,54 @@ Each run: `make scenario-run SCENARIO=unsafe-migration`, on 2026-12-20 (UTC). Ev
 The automatic revert PR is right after a faulty release and wrong after a schema change: merging it would have deployed 1.0.1 onto schema 17. Only `compat-check` told the two apart.
 
 **`lab-reset-db` posted false failures.** The first two test resets, on 2026-12-19 in gitops mode, stopped the app while statuses were on: `failure` on `2daff9e` and on `f4f5e93`, and a revert PR ([PR 26](https://github.com/mleager/CICD-Recovery/pull/26), closed unmerged). The reset now pauses statuses until the app is healthy again; the restore above posted only the `success`.
+
+## Milestone 10: expand and contract
+
+The rename from milestone 9, split in two (FR-044). Both variants were published from Ecom-Base tags, branched from `base-v1.0.1`:
+
+| Variant | Migration | `MinSchemaVersion` | `breaks-below` | Release run |
+|---|---|---|---|---|
+| `cicd-expand` 1.0.0 `sha256:2cafaf45…` | 17: adds `image_location`, backfills it, and a trigger keeps it and `image_url` in step whichever one is written | 17 | none | [50689701619](https://github.com/mleager/Ecom-Base/actions/runs/50689701619) |
+| `cicd-contract` 1.0.0 `sha256:e67d1fe8…` | 18: drops the trigger and `image_url` | 18 | 17 | [50692656137](https://github.com/mleager/Ecom-Base/actions/runs/50692656137) |
+
+**The first expand build would have broken at contract.** sqlc expands `RETURNING *` and `sqlc.embed(p)` into explicit column lists when it generates code, so queries written with `*` still named `image_url` and would fail once migration 18 dropped it. A new Ecom-Base test, `TestProductsAfterContract`, drops the column under the expand code and calls every product endpoint; on that build the admin `POST` returned 500. The unused package was deleted and the tag rebuilt with explicit column lists, and the test passes on both variants.
+
+### Three runs (FR-044, FR-015)
+
+Each run: `make scenario-run SCENARIO=expand-contract`, on 2026-12-21 (UTC). Four steps: promote expand, roll back to 1.0.1 (in gitops mode a GitHub Revert PR), promote expand again, promote contract. `check.sh` runs after each step; evidence is per step, with every `compat-check` verdict.
+
+| Run | Mode | Steps promoted | Checks | 5xx ratio, every step | Start to end of step 4 |
+|---|---|---|---|---|---|
+| [18:07:52](../evidence/20261221T180752Z-expand-contract/) | local | 4 of 4 | 23 of 23 | 0 | 44 min |
+| [18:52:56](../evidence/20261221T185256Z-expand-contract/) | local | 4 of 4 | 23 of 23 | 0 | 44 min |
+| [20:19:16](../evidence/20261221T201916Z-expand-contract/) | gitops | 4 of 4 | 23 of 23 | 0 | 64 min, including the approvals and merges |
+
+| Step | Schema after it | What the checks showed, in every run |
+|---|---|---|
+| 1, 3: expand | 17 | A write to `image_url` reached `image_location`, and a write to `image_location` reached `image_url` (in a rolled-back transaction). `compat-check` accepted 1.0.1 |
+| 2: rollback to 1.0.1 | 17 | Healthy on 1.0.1, which reads and writes `image_url` through the trigger |
+| 4: contract | 18 | `image_url` gone. `compat-check` refused 1.0.1 by its labels (contract breaks below 17; 1.0.1 has 16) **and** by the probe (catalog list 500), and accepted expand |
+
+No AnalysisRun measurement failed in any step; each step's 5xx window, from the change reaching the Rollout to the checks, was 553–560 s. After each run `lab-reset-db` restored 1.0.1 on schema 16 (40–44 s).
+
+### Through the real pipeline (gitops run)
+
+| Time (UTC) | Event |
+|---|---|
+| 20:21:05 – 20:21:16 | Step 0: `promote` with `cicd-contract` while 1.0.1 was deployed. `verify` failed in 11 s at the contract guard (FR-015); no PR ([run 50890502101](https://github.com/mleager/CICD-Recovery/actions/runs/50890502101)) |
+| 20:25:48 | [PR 31](https://github.com/mleager/CICD-Recovery/pull/31) merged: expand. `success` on `15913fd` at 20:35:21 |
+| 20:39:39 | [PR 32](https://github.com/mleager/CICD-Recovery/pull/32), GitHub's Revert of PR 31, merged. `success` on `0ee627b` at 20:50:21 |
+| 20:57:36 | [PR 33](https://github.com/mleager/CICD-Recovery/pull/33) merged: expand again. `success` on `c5a76ea` at 21:07:23 |
+| 21:11:08 | [PR 34](https://github.com/mleager/CICD-Recovery/pull/34) merged: contract, which `verify` now passed because expand had schema 17. `success` on `3145efd` at 21:22:23 |
+| 21:24:12 | Baseline restore: [PR 35](https://github.com/mleager/CICD-Recovery/pull/35) set `image.*` back to 1.0.1 with automated sync off, then `lab-reset-db`. `success` on `6beee3b` at 21:26:07 |
+
+Every merge ended with `success`, and no revert PR was opened. The restore had to be a hand-written PR: a revert of PR 34 would have put expand back, not 1.0.1.
+
+### The guards around it
+
+| Check | Result |
+|---|---|
+| `promote-verify`, every deployed × incoming pair of 1.0.1, expand and contract (deployed release set in a scratch worktree) | 7 of 9 pass. Refused: contract while 1.0.1 is deployed (FR-015), and 1.0.1 while contract is deployed, a rollback past the contract (added in this milestone) |
+| Ecom-Base `check-breaks-below.sh` ([PR 8](https://github.com/mleager/Ecom-Base/pull/8)), run locally against each release tag | Refused `cicd-unsafe-migration-v1.0.0` (migration 17 renames without a trailer). Passed `cicd-contract-v1.0.0` (trailer 17), `cicd-expand-v1.0.0`, `cicd-faulty-release-v1.0.0`, `base-v1.0.0` and `base-v1.0.1` |
+
+**`lab-up` posted a false failure.** Switching the lab to local mode before run 1 upgraded the platform charts while statuses were on; the app was briefly Degraded, `failure` was posted on the last synced commit `fb982bb` at 18:06:33, and `deployment-events` opened revert [PR 30](https://github.com/mleager/CICD-Recovery/pull/30), closed unmerged: merging it would have deployed the unsafe-migration variant. `lab-up` now pauses statuses until the app is healthy, as `lab-reset-db` does; three `lab-up` runs after the fix, across both modes, posted nothing.
