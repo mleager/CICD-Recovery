@@ -40,7 +40,6 @@ Makefile
 | `scenario-run SCENARIO=<name>` | Reseed the catalog, stage the scenario's change (an image, or one `config.*` value), follow the rollout by its pod-template hash to its outcome (saving the canary's logs), run `check.sh contained`, recover, run `check.sh recovered`, export the evidence. The lab's mode is read from the Application. A non-zero exit means the expected outcome didn't happen. A scenario's `run.sh` can set `RECOVERY=roll-forward`: `compat-check` must refuse the stable release, the automatic revert PR is closed unmerged (gitops mode), and the aborted Rollout is retried and promoted fully. `RESET_DB=true` restores the baseline after the evidence: Git back to it with automated sync off, then `lab-reset-db`. A `run.sh` with `STEPS` instead stages several releases in turn (`NAME promote|revert REPOSITORY VERSION DIGEST`), with `check.sh NAME` and evidence after each, and stops at the first step that isn't promoted (`expand-contract`) |
 | `lab-reset-db` | Restore the baseline database ([ROLLBACK_PLAN.md](ROLLBACK_PLAN.md#lab-database-reset)) |
 | `compat-check TARGET=<repo>@<digest>` | The rollback compatibility check |
-| `evidence SCENARIO=<name>` | Export evidence for the current state without running anything |
 | `rollout CMD="<command>"` | Run one Argo Rollouts plugin command by hand, such as `make rollout CMD="get rollout ecom"` |
 | `ui` | Port-forward Argo CD (8444), Grafana (8445), Prometheus (8446) and Mailpit to `127.0.0.1` until Ctrl+C, and print the commands that show the passwords |
 
@@ -57,6 +56,7 @@ The workstation needs Linux with Docker, kind, and the usual shell tools (`make`
 | k6 | Image, inside the cluster |
 | actionlint, shellcheck, kubeconform, yq | Images, through `make test` |
 | regctl, Trivy | Images, in the promotion checks. regctl reads a tag's digest and labels from GHCR without pulling the image; Trivy is the version Ecom-Base's release workflow uses |
+| Python | Image `python` (Alpine), for `make charts`: `scripts/charts.py` draws the charts in `docs/images/` from the committed evidence, with the standard library only |
 | `gh` | The exact release in `versions.env`, downloaded to `.cache/tools/` and checked against its checksum, for `gh attestation verify`. GitHub publishes no image for it |
 | Argo CD | Runs in the cluster. Its CLI isn't needed: `kubectl` reads the Application |
 

@@ -1,6 +1,60 @@
 # Results
 
-Only outcomes of real runs (NFR-008). Each entry names the commit and the date.
+Only outcomes of real runs (NFR-008). Each entry names the commit and the date. The summary and the closing sections draw only on the milestone sections below them. The charts are drawn from the committed evidence by `make charts`.
+
+## Summary
+
+### Targets
+
+| Requirement | Target | Measured | Met | Where |
+|---|---|---|---|---|
+| NFR-001 cluster memory | 8 GiB or less | 3.5 GiB at most during setup; 3.8 GiB in one reading after a release | Yes | [Milestone 3](#milestone-3-lab-and-baseline) |
+| NFR-002 reproducible | Everything pinned | `make policy` refuses an unpinned image, chart or action in every `ci` run | Yes | [TEST_PLAN](TEST_PLAN.md) |
+| NFR-003 setup time | 10 min or less | 3 min 36 s from a fresh clone | Yes | [Milestone 3](#milestone-3-lab-and-baseline) |
+| NFR-004 detection | Abort within 5 min of the first ready canary pod | 90 s in all 6 runs with a ready canary (faulty release, unsafe migration). The failing-health canary was never ready; the progress deadline aborted it 301 s after the pod was created | Yes | [Milestone 6](#milestone-6-faulty-release), [7](#milestone-7-failing-health-checks), [9](#milestone-9-unsafe-migration) |
+| NFR-005 limited impact | About 20% of requests before the abort | 17.2–20.9% across those 6 runs; 0% for failing health | Yes | [Milestone 6](#milestone-6-faulty-release), [9](#milestone-9-unsafe-migration) |
+| NFR-006 recovery | Every pod on the previous digest within 5 min of the revert merging | **29 s, 64 s and 92 s** for the three reverts after an abort. **10 min 42 s** for the rollback after a full promotion (expand and contract, step 2), which went through every canary step | Partly | [Below](#recovery-after-a-revert-nfr-006) |
+| NFR-007 teardown | Nothing left | Containers, volumes and networks identical to before `lab-up` | Yes | [Milestone 3](#milestone-3-lab-and-baseline) |
+| NFR-008 honest evidence | Real runs only | Every number here links to a run, a commit or an evidence bundle | Yes | [`evidence/`](../evidence/) |
+| NFR-009 no personal credentials | No token needed to reproduce | All four scenarios passed in local mode, which uses no GitHub token. Gitops mode deployed from GitHub without one; only the deployment record (FR-027, FR-032) used the status token | Yes | [Milestone 3](#deploying-from-github), [8](#milestone-8-deployment-events) |
+| FR-046 scenarios in GitHub Actions | Could | Not built | No | |
+
+### Scenarios
+
+Three runs of each (two local, one gitops). Every run passed its scripted check (FR-045).
+
+| Scenario | The fault | Caught by | Checks per run | Recovery |
+|---|---|---|---|---|
+| [Faulty release](#milestone-6-faulty-release) | Product detail returns 500 for 8 of 42 products | `canary-error-ratio`, 90 s after the canary was ready | 6 of 6 | Automatic revert PR 10 s after the abort; Healthy 92 s after it merged |
+| [Failing health](#milestone-7-failing-health-checks) | The API trusts the wrong CA, so readiness fails `verify-full` | Readiness; the canary served no requests. Progress deadline after 301 s | 8 of 8 | Automatic revert PR 12 s after the abort; Healthy 29 s after it merged |
+| [Unsafe migration](#milestone-9-unsafe-migration) | A one-step column rename breaks the stable pods | `service-error-ratio`, 90 s after the canary was ready. `compat-check` refused the rollback | 9 of 9, 9 of 9, 10 of 10 | Roll forward; outage 4 min 12 s to 5 min 48 s |
+| [Expand and contract](#milestone-10-expand-and-contract) | None: the same rename, split in two | The contract guard refused contract before expand; `compat-check` passed or refused each rollback correctly | 23 of 23 | Rollback to 1.0.1 between expand and contract; no 5xx in any step |
+
+### Recovery after a revert (NFR-006)
+
+From the merge of the revert to the Rollout being Healthy with every pod on the previous digest, in the gitops runs.
+
+| Run | Revert | Merged | Argo CD synced | Healthy | Merge to Healthy |
+|---|---|---|---|---|---|
+| [Failing health, milestone 7](../evidence/20261218T230157Z-failing-health/summary.md) | [PR 15](https://github.com/mleager/CICD-Recovery/pull/15) | 23:14:32 | 23:15:25 | 23:15:36 | 64 s |
+| [Failing health, milestone 8](../evidence/20261219T005704Z-failing-health/summary.md) | [PR 21](https://github.com/mleager/CICD-Recovery/pull/21) | 01:09:07 | 01:09:25 | 01:09:36 | 29 s |
+| [Faulty release](../evidence/20261219T214011Z-faulty-release/summary.md) | [PR 24](https://github.com/mleager/CICD-Recovery/pull/24) | 21:58:27 | 21:59:50 | 21:59:59 | 92 s |
+| [Expand and contract, step 2](../evidence/20261221T201916Z-expand-contract/2-rollback/summary.md) | [PR 32](https://github.com/mleager/CICD-Recovery/pull/32) | 20:39:39 | 20:41:00 | 20:50:21 | 10 min 42 s |
+
+- **After an abort, the target holds.** The stable ReplicaSet is still running, so the revert only scales it back; most of the time is Argo CD noticing the merge (18–83 s, polling without a webhook).
+- **After a full promotion, it doesn't.** The previous release's pods are gone, so the rollback is a new release and goes through the canary steps and the analysis: 81 s to sync, then 9 min 21 s. That rollback was safe and checked, but slower than NFR-006. See [Improvements](#improvements).
+- The unsafe-migration run is not in the table: its revert PR was rightly closed unmerged and the release was rolled forward.
+
+## Test environment and method
+
+| | |
+|---|---|
+| Machine | One workstation, 32 CPU threads, 62 GiB of memory. kind cluster of 3 nodes |
+| Load | The lab traffic generator, about 20 requests/s, 95% catalog reads |
+| Baseline | Ecom-Base 1.0.1, schema 16, 5 API replicas; canary steps 20%, 40%, 60%, 80%, 100% |
+| Faults | Each is a variant image built from an Ecom-Base tag ([ADR-0002](adr/0002-fault-variant-images.md)) or a one-line values change. The unchanged Ecom-Base test suite passes on every variant |
+| A run | `make scenario-run SCENARIO=…`: deploys the change, waits for the outcome, runs the scenario's `check.sh` and writes an evidence bundle. Gitops runs go through `promote`, a PR, the `ci` checks and a merge, as a real change would |
+| Evidence | Per run in [`evidence/`](../evidence/): summary, timeline, Rollout, AnalysisRuns, ReplicaSets, Argo CD history, events, Prometheus queries, and in gitops mode the GitHub record. Pod logs stay local |
 
 ## Milestone 3: lab and baseline
 
@@ -174,6 +228,8 @@ Each run: `make scenario-run SCENARIO=faulty-release`, on 2026-12-19 (UTC). Evid
 | [21:33:56](../evidence/20261219T213356Z-faulty-release/summary.md) | local | 0.110, 0.102 | 90 s | 18.9% | 6 of 6 |
 | [21:40:11](../evidence/20261219T214011Z-faulty-release/summary.md) | gitops | 0.128, 0.099 | 90 s | 19.8% | 6 of 6 |
 
+![Faulty release: canary 5xx ratio against its limit, with the abort marked](images/faulty-release.svg)
+
 - **Detection (NFR-004, ≤ 5 min):** 90 s from the first ready canary pod to the abort in every run: the 1-minute initial delay, then two failed measurements 30 s apart (`failureLimit: 1`).
 - **Limited impact (NFR-005, about 20%):** 18.8–19.8% of requests reached the canary before the abort. One pod of five is 20%; Kubernetes balances connections, not requests, so the share varies a little.
 - **Containment:** after every abort, all running pods were on 1.0.1 and the stable 5xx ratio was 0 over the next 91–92 s.
@@ -209,6 +265,8 @@ Each run: `make scenario-run SCENARIO=failing-health`, on 2026-12-18 (UTC). Evid
 | [22:49:57](../evidence/20261218T224957Z-failing-health/summary.md) | local | never | 0 | 301 s | 0 | 8 of 8 |
 | [23:01:57](../evidence/20261218T230157Z-failing-health/summary.md) | gitops | never | 0 | 301 s | 0 | 8 of 8 |
 
+![Failing health: requests to the stable pods and none to the canary, until the progress deadline](images/failing-health.svg)
+
 - **Readiness kept the canary out:** kube-state-metrics never saw the canary pod ready, and it served no requests: Prometheus has no request series for its pod-template hash. Its readiness probe failed with 503 65 times in each run; it never restarted, because liveness passed.
 - **The progress deadline aborted it:** 301 s after the pod was created in every run (`progressDeadlineSeconds: 300`). The message is "ReplicaSet … has timed out progressing". No AnalysisRun ran: analysis starts at step 1, and step 0 never finished.
 - **No user impact:** the service-wide 5xx ratio was 0 for the whole of each run. NFR-004 doesn't apply (no canary was ready to measure); the canary's share of requests (NFR-005) was 0%.
@@ -243,6 +301,8 @@ With a status-only token in the cluster (SEC-009), Argo CD posts a `deploy/produ
 | GitHub Deployments | `in_progress` → `failure`; revert `in_progress` → `success` | Same |
 | Checks | 6 of 6 | 8 of 8 |
 
+![Sequence from the faulty-release abort to the revert, with the times from the gitops run](images/abort-to-revert.svg)
+
 - **No person was needed until the merge.** The abort, the failure status, the Deployment record and the revert PR all happened on their own within 12 s. The revert PR's `ci` run waits for **Approve workflows to run**, because it was opened with `GITHUB_TOKEN` ([ADR-0005](adr/0005-promotion-approval-and-gitops.md)).
 - **The revert covers configuration too.** PR 21 reverted a values-only change, so the workflow reverts any change to the production values, not only `image.*` (ADR-0010, Update).
 - **Merge to `Healthy` is mostly Argo CD noticing the merge** (29–92 s): it polls GitHub rather than receiving a webhook, and the sync itself took about 10 s. The stable ReplicaSet was still there, so no canary was needed.
@@ -263,6 +323,8 @@ Each run: `make scenario-run SCENARIO=unsafe-migration`, on 2026-12-20 (UTC). Ev
 | [01:11:02](../evidence/20261220T011102Z-unsafe-migration/summary.md) | local | 0.459, 0.671 | 90 s | 17.2% | 0.949 | 4 min 20 s | 9 of 9 |
 | [01:19:02](../evidence/20261220T011902Z-unsafe-migration/summary.md) | local | 0.459, 0.668 | 90 s | 20.9% | 0.952 | 4 min 12 s | 9 of 9 |
 | [01:28:13](../evidence/20261220T012813Z-unsafe-migration/summary.md) | gitops | 0.452, 0.659 | 90 s | 20.7% | 0.951 | 5 min 48 s | 10 of 10 |
+
+![Unsafe migration: stable 5xx ratio near 0.95 from the migration to the roll forward, canary at 0](images/unsafe-migration.svg)
 
 - **The stable pods failed, not the canary.** `canary-error-ratio` was 0 at every measurement, and `error-ratio-delta` (canary minus stable) about −0.5, then −0.8. Only the service-wide guard failed, 90 s after the canary was ready (NFR-004). The traffic is 95% catalog reads, so the stable pods failed about 95% of requests from the migration on.
 - **The abort made it worse.** It sent every request to the stable pods, which stayed ready: readiness compares schema numbers (17 ≥ 16). In effect it was the app rollback FR-043 asks about: every request ran on 1.0.1 code again, and the errors stayed until the roll forward. Merging the revert PR would only have replaced those pods with new 1.0.1 pods, which the `compat-check` probe showed failing the same way.
@@ -310,6 +372,8 @@ Each run: `make scenario-run SCENARIO=expand-contract`, on 2026-12-21 (UTC). Fou
 | [18:52:56](../evidence/20261221T185256Z-expand-contract/) | local | 4 of 4 | 23 of 23 | 0 | 44 min |
 | [20:19:16](../evidence/20261221T201916Z-expand-contract/) | gitops | 4 of 4 | 23 of 23 | 0 | 64 min, including the approvals and merges |
 
+![Expand and contract: requests moving between 1.0.1, expand and contract across four promotions](images/expand-contract.svg)
+
 | Step | Schema after it | What the checks showed, in every run |
 |---|---|---|
 | 1, 3: expand | 17 | A write to `image_url` reached `image_location`, and a write to `image_location` reached `image_url` (in a rolled-back transaction). `compat-check` accepted 1.0.1 |
@@ -339,3 +403,43 @@ Every merge ended with `success`, and no revert PR was opened. The restore had t
 | Ecom-Base `check-breaks-below.sh` ([PR 8](https://github.com/mleager/Ecom-Base/pull/8)), run locally against each release tag | Refused `cicd-unsafe-migration-v1.0.0` (migration 17 renames without a trailer). Passed `cicd-contract-v1.0.0` (trailer 17), `cicd-expand-v1.0.0`, `cicd-faulty-release-v1.0.0`, `base-v1.0.0` and `base-v1.0.1` |
 
 **`lab-up` posted a false failure.** Switching the lab to local mode before run 1 upgraded the platform charts while statuses were on; the app was briefly Degraded, `failure` was posted on the last synced commit `fb982bb` at 18:06:33, and `deployment-events` opened revert [PR 30](https://github.com/mleager/CICD-Recovery/pull/30), closed unmerged: merging it would have deployed the unsafe-migration variant. `lab-up` now pauses statuses until the app is healthy, as `lab-reset-db` does; three `lab-up` runs after the fix, across both modes, posted nothing.
+
+## Milestone 11: reviewer walkthrough
+
+Run on 2026-12-22 (UTC) from a fresh clone of `3b5bd0c` in a scratch folder, following only the README, with no GitHub token. The file-watcher limits were already raised, and the tool images were cached from earlier runs.
+
+| Step | Result |
+|---|---|
+| `make lab-down` | Nothing to delete: the previous lab was already gone |
+| `make lab-up` | The lab was up in 197 s, deploying `3b5bd0c` from the in-cluster mirror |
+| `make scenario-run SCENARIO=faulty-release` | [Passed](../evidence/20261222T214541Z-faulty-release/summary.md), 6 of 6 checks: aborted on `canary-error-ratio` 90 s after the canary was ready, 18.6% of requests to the canary, stable 5xx ratio 0 afterwards. 4 min 46 s from start to the evidence |
+
+No step needed anything the README doesn't say. The one correction: setup takes about 4 minutes once the images are downloaded, not on the first run, which also downloads them.
+
+## Conclusions
+
+- **The canary contained every runtime fault it could see.** Both releases with a ready canary were aborted 90 s after it was ready, with about a fifth of requests exposed, and the failing-health canary never served a request.
+- **Promotion refuses what can be known before deploying.** Wrong digests, tag-only references, missing provenance and a contract release before its expand were all stopped in `verify`, with no PR.
+- **Rolling back is not always right.** After the unsafe migration, the automatic revert PR would have kept the outage. `compat-check` told the cases apart, and expand and contract removed the problem rather than detecting it.
+- **A person is needed only for merges and approvals.** The abort, the failure record and the revert PR took 12 s or less, with no one involved.
+
+## Limitations
+
+| Limitation | Effect |
+|---|---|
+| One workstation, about 20 requests/s | The thresholds are calibrated for this load. A latency regression below 75 ms passes ([calibration](#thresholds-after-calibration)) |
+| Built faults | Each variant has one clear fault. Real releases fail in noisier ways, and the error-ratio limits haven't been tried against a fault rate near them |
+| Three runs per scenario | Results are ranges, not statistics |
+| kind on one host | No node failures, real load balancers or multiple zones |
+| Argo CD polls GitHub | 18–83 s between a merge and the sync. A webhook needs the cluster reachable from GitHub, which this lab avoids |
+| Merge times wait for a person | Recovery is measured from the merge; the time the revert PR waited for approval and merge isn't part of it |
+| Readiness checks schema numbers, not queries | Pods stayed ready on a schema they couldn't read (milestone 9). The fix belongs in Ecom-Base |
+
+## Improvements
+
+| Improvement | Why | Status |
+|---|---|---|
+| A `rollbackWindow` on the Rollout, so a rollback to a recent revision skips the canary steps | NFR-006 after a full promotion (10 min 42 s). It trades the analysis of a known release for speed | Proposed; needs an ADR and a run to measure |
+| Pause for a person, not abort, when only `service-error-ratio` fails and the canary is better than stable | Milestone 9: the abort sent every request to the broken stable pods | Proposed in the [postmortem](postmortems/2026-12-20-unsafe-migration.md#action-items); changes that scenario's outcome |
+| Schema-aware readiness in Ecom-Base | Pods can't be ready on a schema their queries can't use | Proposed for Ecom-Base ([recommendation](postmortems/2026-12-20-unsafe-migration.md#recommendation-for-ecom-base-schema-aware-readiness)) |
+| An Argo CD webhook in a real cluster | Removes most of the merge-to-sync delay | Not possible in this lab; see DEPLOYMENT.md |

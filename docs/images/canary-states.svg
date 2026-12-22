@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1000" height="472" viewBox="0 0 1000 472" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="canary-states-title canary-states-desc" id="canary-states-root">
+  <title id="canary-states-title">A release moves through the canary or stops</title>
+  <desc id="canary-states-desc">State machine of a release: the migration runs first, then the canary steps from 20% to 80% with background analysis, ending Healthy, Aborted or Paused.</desc>
+  <defs>
+      <style>#canary-states-root { font-family: 'Geist', system-ui, sans-serif; color: #2b2b2b; }
+      #canary-states-root .diagram-container { width: 100%; overflow-x: auto; }
+      #canary-states-root p.note { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 1rem; color: #4a4a4a; margin-top: 1rem; }</style>
+    <marker id="canary-states-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a4a4a"/></marker>
+    <marker id="canary-states-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#111111"/></marker>
+    <marker id="canary-states-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4a4a4a" stroke-width="1.2"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#f7f7f4"/>
+  <rect x="196" y="88" width="588" height="116" rx="8" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.18"/>
+  <rect x="212" y="92" width="312" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="368.0" y="101" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">CANARY · ANALYSIS EVERY 30 S FROM THE FIRST PAUSE</text>
+  <circle cx="36" cy="152" r="6" fill="#2b2b2b"/>
+  <text x="36" y="176" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MERGE</text>
+  <line x1="42" y1="152" x2="60" y2="152" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#canary-states-arrow)"/>
+  <line x1="176" y1="152" x2="208" y2="152" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#canary-states-arrow)"/>
+  <line x1="324" y1="152" x2="356" y2="152" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#canary-states-arrow)"/>
+  <line x1="472" y1="152" x2="504" y2="152" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#canary-states-arrow)"/>
+  <line x1="620" y1="152" x2="652" y2="152" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#canary-states-arrow)"/>
+  <line x1="768" y1="152" x2="800" y2="152" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#canary-states-arrow)"/>
+  <line x1="916" y1="152" x2="944" y2="152" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#canary-states-arrow)"/>
+  <circle cx="956" cy="152" r="8" fill="none" stroke="#2b2b2b" stroke-width="1.2"/>
+  <circle cx="956" cy="152" r="5" fill="#2b2b2b"/>
+  <line x1="356" y1="204" x2="356" y2="308" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#canary-states-arrow)"/>
+  <rect x="260" y="238" width="88" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="304.0" y="247" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CHECK FAILS 2×</text>
+  <line x1="420" y1="204" x2="420" y2="308" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#canary-states-arrow)"/>
+  <rect x="428" y="238" width="88" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="472.0" y="247" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">NOT READY 300S</text>
+  <line x1="620" y1="204" x2="620" y2="308" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#canary-states-arrow)"/>
+  <rect x="536" y="266" width="76" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="574.0" y="275" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">INCONCLUSIVE</text>
+  <line x1="676" y1="312" x2="676" y2="208" stroke="#4a4a4a" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#canary-states-arrow)"/>
+  <rect x="684" y="266" width="48" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="708.0" y="275" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BY HAND</text>
+  <rect x="64" y="120" width="112" height="64" rx="8" fill="#f7f7f4"/>
+  <rect x="64" y="120" width="112" height="64" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+  <text x="120" y="150" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Migrate</text>
+  <text x="120" y="166" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PreSync Job</text>
+  <rect x="212" y="120" width="112" height="64" rx="8" fill="#f7f7f4"/>
+  <rect x="212" y="120" width="112" height="64" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+  <text x="268" y="150" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">20%</text>
+  <text x="268" y="166" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1 of 5 · 3 min</text>
+  <rect x="360" y="120" width="112" height="64" rx="8" fill="#f7f7f4"/>
+  <rect x="360" y="120" width="112" height="64" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+  <text x="416" y="150" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">40%</text>
+  <text x="416" y="166" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2 of 5 · 2 min</text>
+  <rect x="508" y="120" width="112" height="64" rx="8" fill="#f7f7f4"/>
+  <rect x="508" y="120" width="112" height="64" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+  <text x="564" y="150" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">60%</text>
+  <text x="564" y="166" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">3 of 5 · 2 min</text>
+  <rect x="656" y="120" width="112" height="64" rx="8" fill="#f7f7f4"/>
+  <rect x="656" y="120" width="112" height="64" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+  <text x="712" y="150" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">80%</text>
+  <text x="712" y="166" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">4 of 5 · 2 min</text>
+  <rect x="804" y="120" width="112" height="64" rx="8" fill="#f7f7f4"/>
+  <rect x="804" y="120" width="112" height="64" rx="8" fill="#1a1a1a" stroke="#4a4a4a" stroke-width="1" fill-opacity="0.05"/>
+  <text x="860" y="150" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Healthy</text>
+  <text x="860" y="166" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">5 of 5</text>
+  <rect x="300" y="312" width="176" height="64" rx="8" fill="#f7f7f4"/>
+  <rect x="300" y="312" width="176" height="64" rx="8" fill="#111111" stroke="#111111" stroke-width="1.6" fill-opacity="0.08"/>
+  <text x="388" y="342" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Aborted</text>
+  <text x="388" y="358" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">all traffic to stable</text>
+  <rect x="560" y="312" width="176" height="64" rx="8" fill="#f7f7f4"/>
+  <rect x="560" y="312" width="176" height="64" rx="8" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.45"/>
+  <text x="648" y="342" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Paused</text>
+  <text x="648" y="358" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">too little traffic</text>
+  <line x1="40" y1="412" x2="960" y2="412" stroke="#1a1a1a" stroke-width="0.8" stroke-opacity="0.10"/>
+  <text x="40" y="428" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+  <rect x="40" y="440" width="14" height="10" rx="2" fill="#111111" stroke="#111111" stroke-width="1.6" fill-opacity="0.08"/>
+  <text x="60" y="449" fill="#4a4a4a" font-size="10" font-family="'Geist', system-ui, sans-serif">Abort</text>
+  <rect x="116" y="440" width="14" height="10" rx="2" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+  <text x="136" y="449" fill="#4a4a4a" font-size="10" font-family="'Geist', system-ui, sans-serif">Canary step</text>
+  <rect x="225" y="440" width="14" height="10" rx="2" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.45"/>
+  <text x="245" y="449" fill="#4a4a4a" font-size="10" font-family="'Geist', system-ui, sans-serif">Waits for a person</text>
+  <line x1="373" y1="445" x2="397" y2="445" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#canary-states-arrow)"/>
+  <text x="403" y="449" fill="#4a4a4a" font-size="10" font-family="'Geist', system-ui, sans-serif">Transition</text>
+  <line x1="487" y1="445" x2="511" y2="445" stroke="#4a4a4a" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#canary-states-arrow)"/>
+  <text x="517" y="449" fill="#4a4a4a" font-size="10" font-family="'Geist', system-ui, sans-serif">Manual</text>
+</svg>

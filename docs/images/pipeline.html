@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>From a release to production, and back</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f7f7f4; color: #2b2b2b; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #4a4a4a; margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', serif; font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    p.note { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 1rem; color: #4a4a4a; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · CICD-Recovery</p>
+    <h1>From a release to production, and back</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 1000 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pipeline-title pipeline-desc">
+  <title id="pipeline-title">From a release to production, and back</title>
+  <desc id="pipeline-desc">Architecture of the delivery pipeline: an Ecom-Base release is promoted by pull request, Argo CD pulls main into the local cluster, Argo Rollouts runs the canary against Prometheus, and a failure status opens a revert pull request.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a4a4a"/></marker>
+    <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#111111"/></marker>
+    <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4a4a4a" stroke-width="1.2"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#f7f7f4"/>
+  <rect x="24" y="72" width="952" height="132" rx="8" fill="rgba(26,26,26,0.02)" stroke="rgba(26,26,26,0.18)" stroke-width="0.8"/>
+  <rect x="40" y="76" width="52" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="66.0" y="85" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">GITHUB</text>
+  <rect x="24" y="260" width="952" height="132" rx="8" fill="rgba(26,26,26,0.02)" stroke="rgba(26,26,26,0.18)" stroke-width="0.8"/>
+  <rect x="40" y="264" width="136" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="108.0" y="273" fill="#5c5c5c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">KIND CLUSTER · LOCAL</text>
+  <line x1="208" y1="136" x2="284" y2="136" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="226.0" y="110" width="44" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="248.0" y="119" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DIGEST</text>
+  <line x1="456" y1="136" x2="532" y2="136" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="486.0" y="110" width="20" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="496.0" y="119" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PR</text>
+  <line x1="624" y1="168" x2="624" y2="288" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="632" y="226" width="84" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="674.0" y="235" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ARGO CD PULLS</text>
+  <line x1="536" y1="324" x2="460" y2="324" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="480.0" y="298" width="32" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="496.0" y="307" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SYNC</text>
+  <line x1="208" y1="324" x2="284" y2="324" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="224.0" y="298" width="48" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="248.0" y="307" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">METRICS</text>
+  <path d="M 712,324 H 864 Q 872,324 872,316 V 172" fill="none" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="880" y="226" width="84" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="922.0" y="235" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">COMMIT STATUS</text>
+  <line x1="792" y1="136" x2="716" y2="136" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+  <rect x="722.0" y="110" width="60" height="12" rx="2" fill="#f7f7f4"/>
+  <text x="752.0" y="119" fill="#111111" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">REVERT PR</text>
+  <rect x="48" y="104" width="160" height="64" rx="6" fill="#f7f7f4"/>
+  <rect x="48" y="104" width="160" height="64" rx="6" fill="rgba(26,26,26,0.05)" stroke="#4a4a4a" stroke-width="1"/>
+  <rect x="56" y="112" width="28" height="12" rx="2" fill="none" stroke="rgba(26,26,26,0.35)" stroke-width="0.8"/>
+  <text x="70.0" y="121" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GHCR</text>
+  <text x="128" y="142" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Ecom-Base release</text>
+  <text x="128" y="157" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">digest · provenance</text>
+  <rect x="288" y="104" width="168" height="64" rx="6" fill="#f7f7f4"/>
+  <rect x="288" y="104" width="168" height="64" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+  <rect x="296" y="112" width="24" height="12" rx="2" fill="none" stroke="rgba(26,26,26,0.35)" stroke-width="0.8"/>
+  <text x="308.0" y="121" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GHA</text>
+  <text x="372" y="142" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">promote</text>
+  <text x="372" y="157" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">verify · approve · PR</text>
+  <rect x="536" y="104" width="176" height="64" rx="6" fill="#f7f7f4"/>
+  <rect x="536" y="104" width="176" height="64" rx="6" fill="rgba(26,26,26,0.05)" stroke="#4a4a4a" stroke-width="1"/>
+  <rect x="544" y="112" width="24" height="12" rx="2" fill="none" stroke="rgba(26,26,26,0.35)" stroke-width="0.8"/>
+  <text x="556.0" y="121" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GIT</text>
+  <text x="624" y="142" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CICD-Recovery main</text>
+  <text x="624" y="157" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ci · merged by a person</text>
+  <rect x="792" y="104" width="160" height="64" rx="6" fill="#f7f7f4"/>
+  <rect x="792" y="104" width="160" height="64" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+  <rect x="800" y="112" width="24" height="12" rx="2" fill="none" stroke="rgba(26,26,26,0.35)" stroke-width="0.8"/>
+  <text x="812.0" y="121" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GHA</text>
+  <text x="872" y="142" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">deployment-events</text>
+  <text x="872" y="157" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">on: status</text>
+  <rect x="48" y="292" width="160" height="64" rx="6" fill="#f7f7f4"/>
+  <rect x="48" y="292" width="160" height="64" rx="6" fill="rgba(26,26,26,0.05)" stroke="#4a4a4a" stroke-width="1"/>
+  <rect x="56" y="300" width="24" height="12" rx="2" fill="none" stroke="rgba(26,26,26,0.35)" stroke-width="0.8"/>
+  <text x="68.0" y="309" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OBS</text>
+  <text x="128" y="330" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Prometheus</text>
+  <text x="128" y="345" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">5xx · p95 · traffic</text>
+  <rect x="288" y="292" width="168" height="64" rx="6" fill="#f7f7f4"/>
+  <rect x="288" y="292" width="168" height="64" rx="6" fill="rgba(17,17,17,0.08)" stroke="#111111" stroke-width="1.6"/>
+  <rect x="296" y="300" width="40" height="12" rx="2" fill="none" stroke="rgba(26,26,26,0.35)" stroke-width="0.8"/>
+  <text x="316.0" y="309" fill="#111111" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CANARY</text>
+  <text x="372" y="330" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Argo Rollouts</text>
+  <text x="372" y="345" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">20→100% · analysis</text>
+  <rect x="536" y="292" width="176" height="64" rx="6" fill="#f7f7f4"/>
+  <rect x="536" y="292" width="176" height="64" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+  <rect x="544" y="300" width="40" height="12" rx="2" fill="none" stroke="rgba(26,26,26,0.35)" stroke-width="0.8"/>
+  <text x="564.0" y="309" fill="#4a4a4a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GITOPS</text>
+  <text x="624" y="330" fill="#2b2b2b" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Argo CD</text>
+  <text x="624" y="345" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sync · notifications</text>
+  <line x1="40" y1="420" x2="960" y2="420" stroke="rgba(26,26,26,0.10)" stroke-width="0.8"/>
+  <text x="40" y="436" fill="#4a4a4a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+  <rect x="40" y="448" width="14" height="10" rx="2" fill="rgba(17,17,17,0.08)" stroke="#111111" stroke-width="1.6"/>
+  <text x="60" y="457" fill="#4a4a4a" font-size="10" font-family="'Geist', system-ui, sans-serif">Canary and analysis</text>
+  <rect x="194" y="448" width="14" height="10" rx="2" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+  <text x="214" y="457" fill="#4a4a4a" font-size="10" font-family="'Geist', system-ui, sans-serif">Workflow or controller</text>
+  <rect x="365" y="448" width="14" height="10" rx="2" fill="rgba(26,26,26,0.05)" stroke="#4a4a4a" stroke-width="1"/>
+  <text x="385" y="457" fill="#4a4a4a" font-size="10" font-family="'Geist', system-ui, sans-serif">Source of truth</text>
+  <line x1="497" y1="453" x2="521" y2="453" stroke="#4a4a4a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="527" y="457" fill="#4a4a4a" font-size="10" font-family="'Geist', system-ui, sans-serif">Flow</text>
+  <line x1="577" y1="453" x2="601" y2="453" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+  <text x="607" y="457" fill="#4a4a4a" font-size="10" font-family="'Geist', system-ui, sans-serif">Automatic revert</text>
+</svg>
+    </div>
+    <p class="note">Nothing pushes to the cluster: Argo CD pulls main. A person approves the promotion and merges both pull requests; everything else is automatic.</p>
+  </div>
+</body>
+</html>
