@@ -1,11 +1,12 @@
 # Documentation
 
-**Status:** design accepted (2026-12-11).
+**Status:** design accepted (2026-12-11); milestones 1–10 done, milestone 11 in progress ([PROJECT_STATUS.md](PROJECT_STATUS.md)).
 
 ## Read in this order
 
 | Document | What it answers |
 |---|---|
+| [PROJECT_STATUS.md](PROJECT_STATUS.md) | What is built, measured and still open |
 | [PROJECT_BRIEF.md](PROJECT_BRIEF.md) | The business problem, the assignment, constraints and scope |
 | [PRD.md](PRD.md) | Requirements with stable IDs: FR, NFR, SEC; acceptance criteria per scenario |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Components, delivery flow, cluster, state and rollback, trust boundaries |
@@ -18,6 +19,7 @@
 | [SECURITY.md](SECURITY.md) | Assets, threats and controls, network policy, residual risks |
 | [TEST_PLAN.md](TEST_PLAN.md) | Each requirement mapped to its verification; scenario checks |
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Eleven milestones and their order |
+| [RESULTS.md](RESULTS.md) | Measured targets, scenario runs, charts, conclusions and limitations |
 | [adr/](adr/) | The decisions and their alternatives |
 | [postmortems/](postmortems/) | Write-ups of the simulated incidents: [unsafe migration](postmortems/2026-12-20-unsafe-migration.md) |
 
@@ -35,9 +37,5 @@
 | [0008](adr/0008-migrations-as-presync-hook.md) | Migrations as an Argo CD PreSync hook | Accepted |
 | [0009](adr/0009-cert-manager-lab-ca.md) | cert-manager issues the lab's certificates | Accepted |
 | [0010](adr/0010-deployment-events-via-commit-statuses.md) | Deployment events as commit statuses; a workflow mirrors them and opens reverts | Accepted |
-
-## Still to write
-
-[RESULTS.md](RESULTS.md) grows with each milestone. PROJECT_STATUS.md is written in milestone 11.
 
 The portfolio-wide strategy (master context, revision 1.2) is kept outside version control (`docs/PORTFOLIO_MASTER_CONTEXT.md` is gitignored); this project's documents refine it and cite its sections.
