@@ -13,6 +13,7 @@
 | [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md) | Canary steps, analysis queries and thresholds, lab traffic, the fault-variant catalogue, the compatibility matrix |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Set up, deploy, verify, roll back and tear down the lab; what carries over to production |
 | [ROLLBACK_PLAN.md](ROLLBACK_PLAN.md) | Abort vs app rollback vs database recovery; the compatibility check; runbooks per scenario |
+| [RUNBOOK.md](RUNBOOK.md) | Signals, diagnostic commands, and symptom → diagnosis → recovery → check for each failure |
 | [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) | Repository layout, Make targets, kind, platform, the chart, secrets, seed and traffic, evidence export |
 | [SECURITY.md](SECURITY.md) | Assets, threats and controls, network policy, residual risks |
 | [TEST_PLAN.md](TEST_PLAN.md) | Each requirement mapped to its verification; scenario checks |
@@ -37,6 +38,6 @@
 
 ## Still to write
 
-[RESULTS.md](RESULTS.md) grows with each milestone. RUNBOOK.md and PROJECT_STATUS.md are written in milestone 11.
+[RESULTS.md](RESULTS.md) grows with each milestone. PROJECT_STATUS.md is written in milestone 11.
 
 The portfolio-wide strategy (master context, revision 1.2) is kept outside version control (`docs/PORTFOLIO_MASTER_CONTEXT.md` is gitignored); this project's documents refine it and cite its sections.
