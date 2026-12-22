@@ -1,6 +1,6 @@
 # Results
 
-Only outcomes of real runs (NFR-008). Each entry names the commit and the date. The summary and the closing sections draw only on the milestone sections below them.
+Only outcomes of real runs (NFR-008). Each entry names the commit and the date. The summary and the closing sections draw only on the milestone sections below them. The charts are drawn from the committed evidence by `make charts`.
 
 ## Summary
 
@@ -228,6 +228,8 @@ Each run: `make scenario-run SCENARIO=faulty-release`, on 2026-12-19 (UTC). Evid
 | [21:33:56](../evidence/20261219T213356Z-faulty-release/summary.md) | local | 0.110, 0.102 | 90 s | 18.9% | 6 of 6 |
 | [21:40:11](../evidence/20261219T214011Z-faulty-release/summary.md) | gitops | 0.128, 0.099 | 90 s | 19.8% | 6 of 6 |
 
+![Faulty release: canary 5xx ratio against its limit, with the abort marked](images/faulty-release.svg)
+
 - **Detection (NFR-004, ≤ 5 min):** 90 s from the first ready canary pod to the abort in every run: the 1-minute initial delay, then two failed measurements 30 s apart (`failureLimit: 1`).
 - **Limited impact (NFR-005, about 20%):** 18.8–19.8% of requests reached the canary before the abort. One pod of five is 20%; Kubernetes balances connections, not requests, so the share varies a little.
 - **Containment:** after every abort, all running pods were on 1.0.1 and the stable 5xx ratio was 0 over the next 91–92 s.
@@ -263,6 +265,8 @@ Each run: `make scenario-run SCENARIO=failing-health`, on 2026-12-18 (UTC). Evid
 | [22:49:57](../evidence/20261218T224957Z-failing-health/summary.md) | local | never | 0 | 301 s | 0 | 8 of 8 |
 | [23:01:57](../evidence/20261218T230157Z-failing-health/summary.md) | gitops | never | 0 | 301 s | 0 | 8 of 8 |
 
+![Failing health: requests to the stable pods and none to the canary, until the progress deadline](images/failing-health.svg)
+
 - **Readiness kept the canary out:** kube-state-metrics never saw the canary pod ready, and it served no requests: Prometheus has no request series for its pod-template hash. Its readiness probe failed with 503 65 times in each run; it never restarted, because liveness passed.
 - **The progress deadline aborted it:** 301 s after the pod was created in every run (`progressDeadlineSeconds: 300`). The message is "ReplicaSet … has timed out progressing". No AnalysisRun ran: analysis starts at step 1, and step 0 never finished.
 - **No user impact:** the service-wide 5xx ratio was 0 for the whole of each run. NFR-004 doesn't apply (no canary was ready to measure); the canary's share of requests (NFR-005) was 0%.
@@ -297,6 +301,8 @@ With a status-only token in the cluster (SEC-009), Argo CD posts a `deploy/produ
 | GitHub Deployments | `in_progress` → `failure`; revert `in_progress` → `success` | Same |
 | Checks | 6 of 6 | 8 of 8 |
 
+![Sequence from the faulty-release abort to the revert, with the times from the gitops run](images/abort-to-revert.svg)
+
 - **No person was needed until the merge.** The abort, the failure status, the Deployment record and the revert PR all happened on their own within 12 s. The revert PR's `ci` run waits for **Approve workflows to run**, because it was opened with `GITHUB_TOKEN` ([ADR-0005](adr/0005-promotion-approval-and-gitops.md)).
 - **The revert covers configuration too.** PR 21 reverted a values-only change, so the workflow reverts any change to the production values, not only `image.*` (ADR-0010, Update).
 - **Merge to `Healthy` is mostly Argo CD noticing the merge** (29–92 s): it polls GitHub rather than receiving a webhook, and the sync itself took about 10 s. The stable ReplicaSet was still there, so no canary was needed.
@@ -317,6 +323,8 @@ Each run: `make scenario-run SCENARIO=unsafe-migration`, on 2026-12-20 (UTC). Ev
 | [01:11:02](../evidence/20261220T011102Z-unsafe-migration/summary.md) | local | 0.459, 0.671 | 90 s | 17.2% | 0.949 | 4 min 20 s | 9 of 9 |
 | [01:19:02](../evidence/20261220T011902Z-unsafe-migration/summary.md) | local | 0.459, 0.668 | 90 s | 20.9% | 0.952 | 4 min 12 s | 9 of 9 |
 | [01:28:13](../evidence/20261220T012813Z-unsafe-migration/summary.md) | gitops | 0.452, 0.659 | 90 s | 20.7% | 0.951 | 5 min 48 s | 10 of 10 |
+
+![Unsafe migration: stable 5xx ratio near 0.95 from the migration to the roll forward, canary at 0](images/unsafe-migration.svg)
 
 - **The stable pods failed, not the canary.** `canary-error-ratio` was 0 at every measurement, and `error-ratio-delta` (canary minus stable) about −0.5, then −0.8. Only the service-wide guard failed, 90 s after the canary was ready (NFR-004). The traffic is 95% catalog reads, so the stable pods failed about 95% of requests from the migration on.
 - **The abort made it worse.** It sent every request to the stable pods, which stayed ready: readiness compares schema numbers (17 ≥ 16). In effect it was the app rollback FR-043 asks about: every request ran on 1.0.1 code again, and the errors stayed until the roll forward. Merging the revert PR would only have replaced those pods with new 1.0.1 pods, which the `compat-check` probe showed failing the same way.
@@ -363,6 +371,8 @@ Each run: `make scenario-run SCENARIO=expand-contract`, on 2026-12-21 (UTC). Fou
 | [18:07:52](../evidence/20261221T180752Z-expand-contract/) | local | 4 of 4 | 23 of 23 | 0 | 44 min |
 | [18:52:56](../evidence/20261221T185256Z-expand-contract/) | local | 4 of 4 | 23 of 23 | 0 | 44 min |
 | [20:19:16](../evidence/20261221T201916Z-expand-contract/) | gitops | 4 of 4 | 23 of 23 | 0 | 64 min, including the approvals and merges |
+
+![Expand and contract: requests moving between 1.0.1, expand and contract across four promotions](images/expand-contract.svg)
 
 | Step | Schema after it | What the checks showed, in every run |
 |---|---|---|

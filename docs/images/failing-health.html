@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Failing health: the canary never gets a request</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f7f7f4; color: #2b2b2b; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #4a4a4a; margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', serif; font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    p.note { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 1rem; color: #4a4a4a; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Failing health · gitops run 2026-12-18</p>
+    <h1>Failing health: the canary never gets a request</h1>
+    <div class="diagram-container">
+<svg width="1000" height="500" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="failing-health-title failing-health-desc">
+  <title id="failing-health-title">Failing health: the canary never gets a request</title>
+  <desc id="failing-health-desc">Requests per minute to the stable pods and to the canary, whose readiness never passed, until the progress deadline aborted it.</desc>
+  <rect width="1000" height="500" fill="#f7f7f4"/>
+  <text transform="rotate(-90 24 252)" x="24" y="252" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em" text-anchor="middle">REQUESTS / MIN</text>
+  <line x1="80" y1="420.0" x2="960" y2="420.0" stroke="rgba(26,26,26,0.08)" stroke-width="0.8"/>
+  <text x="72" y="423.5" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">0</text>
+  <line x1="80" y1="308.0" x2="960" y2="308.0" stroke="rgba(26,26,26,0.08)" stroke-width="0.8"/>
+  <text x="72" y="311.5" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">500</text>
+  <line x1="80" y1="196.0" x2="960" y2="196.0" stroke="rgba(26,26,26,0.08)" stroke-width="0.8"/>
+  <text x="72" y="199.5" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">1,000</text>
+  <line x1="80" y1="84.0" x2="960" y2="84.0" stroke="rgba(26,26,26,0.08)" stroke-width="0.8"/>
+  <text x="72" y="87.5" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">1,500</text>
+  <line x1="80" y1="84" x2="80" y2="420" stroke="rgba(26,26,26,0.25)" stroke-width="1"/>
+  <line x1="80" y1="420" x2="960" y2="420" stroke="rgba(26,26,26,0.25)" stroke-width="1"/>
+  <line x1="138.7" y1="420" x2="138.7" y2="424" stroke="rgba(26,26,26,0.25)" stroke-width="1"/>
+  <text x="138.7" y="438" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">23:05</text>
+  <line x1="256.0" y1="420" x2="256.0" y2="424" stroke="rgba(26,26,26,0.25)" stroke-width="1"/>
+  <text x="256.0" y="438" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">23:06</text>
+  <line x1="373.3" y1="420" x2="373.3" y2="424" stroke="rgba(26,26,26,0.25)" stroke-width="1"/>
+  <text x="373.3" y="438" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">23:07</text>
+  <line x1="490.7" y1="420" x2="490.7" y2="424" stroke="rgba(26,26,26,0.25)" stroke-width="1"/>
+  <text x="490.7" y="438" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">23:08</text>
+  <line x1="608.0" y1="420" x2="608.0" y2="424" stroke="rgba(26,26,26,0.25)" stroke-width="1"/>
+  <text x="608.0" y="438" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">23:09</text>
+  <line x1="725.3" y1="420" x2="725.3" y2="424" stroke="rgba(26,26,26,0.25)" stroke-width="1"/>
+  <text x="725.3" y="438" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">23:10</text>
+  <line x1="842.7" y1="420" x2="842.7" y2="424" stroke="rgba(26,26,26,0.25)" stroke-width="1"/>
+  <text x="842.7" y="438" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">23:11</text>
+  <line x1="960.0" y1="420" x2="960.0" y2="424" stroke="rgba(26,26,26,0.25)" stroke-width="1"/>
+  <text x="960.0" y="438" fill="#4a4a4a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">23:12</text>
+  <text x="960" y="454" fill="#5c5c5c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em" text-anchor="end">TIME, UTC</text>
+  <line x1="207.1" y1="34" x2="207.1" y2="420" stroke="#2b2b2b" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2,3"/>
+  <text x="207.1" y="28" fill="#2b2b2b" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em" text-anchor="middle">CANARY POD CREATED</text>
+  <line x1="795.7" y1="34" x2="795.7" y2="420" stroke="#2b2b2b" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2,3"/>
+  <text x="795.7" y="28" fill="#2b2b2b" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em" text-anchor="middle">PROGRESS DEADLINE: ABORT</text>
+  <polyline points="103.5,148.2 132.8,152.3 162.1,147.4 191.5,150.4 220.8,149.0 250.1,151.2 279.5,148.5 308.8,153.1 338.1,153.9 367.5,150.9 396.8,151.7 426.1,150.9 455.5,149.9 484.8,154.2 514.1,149.0 543.5,151.2 572.8,152.8 602.1,150.1 631.5,151.7 660.8,153.1 690.1,156.0 719.5,150.1 748.8,149.9 778.1,150.1 807.5,146.4 836.8,151.5 866.1,149.0 895.5,149.3 924.8,152.8 954.1,151.5" fill="none" stroke="#5a5a5a" stroke-width="1.4" stroke-linejoin="round"/>
+  <polyline points="207.1,420.0 236.4,420.0 265.8,420.0 295.1,420.0 324.4,420.0 353.8,420.0 383.1,420.0 412.4,420.0 441.8,420.0 471.1,420.0 500.4,420.0 529.8,420.0 559.1,420.0 588.4,420.0 617.8,420.0 647.1,420.0 676.4,420.0 705.8,420.0 735.1,420.0 764.4,420.0 793.8,420.0" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round"/>
+  <line x1="40" y1="462" x2="960" y2="462" stroke="rgba(26,26,26,0.08)" stroke-width="0.8"/>
+  <text x="40" y="478" fill="#4a4a4a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+  <line x1="40" y1="492" x2="64" y2="492" stroke="#111111" stroke-width="2.4"/>
+  <text x="72" y="496" fill="#2b2b2b" font-size="11" font-family="'Geist', system-ui, sans-serif">Canary: no requests</text>
+  <line x1="225.39999999999998" y1="492" x2="249.39999999999998" y2="492" stroke="#5a5a5a" stroke-width="1.4"/>
+  <text x="257.4" y="496" fill="#2b2b2b" font-size="11" font-family="'Geist', system-ui, sans-serif">Stable, 1.0.1</text>
+  <text x="960" y="478" fill="#5c5c5c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">evidence/20261218T230157Z-failing-health, 1-min increases every 15 s, so lines trail events by up to 1 min</text>
+</svg>
+    </div>
+    <p class="note">The canary pod never became ready, so it never served a request; Prometheus has no request series for it, drawn here as 0. The progress deadline aborted it 301 s after it was created. No request failed.</p>
+  </div>
+</body>
+</html>

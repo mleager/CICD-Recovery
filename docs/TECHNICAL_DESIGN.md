@@ -57,6 +57,7 @@ The workstation needs Linux with Docker, kind, and the usual shell tools (`make`
 | k6 | Image, inside the cluster |
 | actionlint, shellcheck, kubeconform, yq | Images, through `make test` |
 | regctl, Trivy | Images, in the promotion checks. regctl reads a tag's digest and labels from GHCR without pulling the image; Trivy is the version Ecom-Base's release workflow uses |
+| Python | Image `python` (Alpine), for `make charts`: `scripts/charts.py` draws the charts in `docs/images/` from the committed evidence, with the standard library only |
 | `gh` | The exact release in `versions.env`, downloaded to `.cache/tools/` and checked against its checksum, for `gh attestation verify`. GitHub publishes no image for it |
 | Argo CD | Runs in the cluster. Its CLI isn't needed: `kubectl` reads the Application |
 

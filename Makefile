@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 SHELL := /usr/bin/env bash
 
-.PHONY: help test lint render policy analysis-queries promote-verify lab-limits lab-up lab-down lab-reset-db compat-check ui rollout scenario-run
+.PHONY: help test lint render policy analysis-queries promote-verify lab-limits lab-up lab-down lab-reset-db compat-check ui rollout scenario-run charts
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-17s %s\n", $$1, $$2}'
@@ -46,6 +46,9 @@ ui: ## Open Argo CD, Grafana, Prometheus and Mailpit on localhost until Ctrl+C
 
 scenario-run: ## Run a scenario end to end, e.g. SCENARIO=faulty-release
 	@scripts/scenario.sh $(SCENARIO)
+
+charts: ## Redraw the charts in docs/images from the committed evidence
+	@scripts/charts.sh
 
 rollout: ## Argo Rollouts command in the lab, e.g. CMD="get rollout ecom"
 	@source scripts/lib/common.sh && load_versions && lab_rollouts --namespace ecom $(or $(CMD),--help)
