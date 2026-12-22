@@ -1,0 +1,189 @@
+{
+  "history": [
+    {
+      "deployStartedAt": "2026-12-22T21:44:59Z",
+      "deployedAt": "2026-12-22T21:45:09Z",
+      "id": 0,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "3b5bd0c7980e03aef1ea5fc99d5ad59fd273ab94",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "git://git-mirror.argocd.svc/lab.git",
+        "targetRevision": "main"
+      }
+    },
+    {
+      "deployStartedAt": "2026-12-22T21:46:20Z",
+      "deployedAt": "2026-12-22T21:46:33Z",
+      "id": 1,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "b459b7319973170a6d1894a63b5252f2dc418e96",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "git://git-mirror.argocd.svc/lab.git",
+        "targetRevision": "main"
+      }
+    },
+    {
+      "deployStartedAt": "2026-12-22T21:50:13Z",
+      "deployedAt": "2026-12-22T21:50:20Z",
+      "id": 2,
+      "initiatedBy": {
+        "automated": true
+      },
+      "revision": "3b5bd0c7980e03aef1ea5fc99d5ad59fd273ab94",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "git://git-mirror.argocd.svc/lab.git",
+        "targetRevision": "main"
+      }
+    }
+  ],
+  "operationState": {
+    "finishedAt": "2026-12-22T21:50:20Z",
+    "message": "successfully synced (all tasks run)",
+    "operation": {
+      "initiatedBy": {
+        "automated": true
+      },
+      "retry": {},
+      "sync": {
+        "prune": true,
+        "revision": "3b5bd0c7980e03aef1ea5fc99d5ad59fd273ab94",
+        "source": {
+          "helm": {
+            "valueFiles": [
+              "../../envs/production/values.yaml"
+            ]
+          },
+          "path": "deploy/charts/ecom",
+          "repoURL": "git://git-mirror.argocd.svc/lab.git",
+          "targetRevision": "main"
+        },
+        "syncOptions": [
+          "ServerSideApply=true"
+        ]
+      }
+    },
+    "phase": "Succeeded",
+    "startedAt": "2026-12-22T21:50:13Z",
+    "syncResult": {
+      "resources": [
+        {
+          "group": "batch",
+          "hookPhase": "Succeeded",
+          "hookType": "PreSync",
+          "images": [
+            "ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889"
+          ],
+          "kind": "Job",
+          "message": "Reached expected number of succeeded pods",
+          "name": "migrate",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "PreSync",
+          "version": "v1"
+        },
+        {
+          "group": "networking.k8s.io",
+          "hookPhase": "Running",
+          "kind": "NetworkPolicy",
+          "message": "networkpolicy.networking.k8s.io/ecom-api serverside-applied",
+          "name": "ecom-api",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "Sync",
+          "version": "v1"
+        },
+        {
+          "group": "policy",
+          "hookPhase": "Running",
+          "kind": "PodDisruptionBudget",
+          "message": "poddisruptionbudget.policy/ecom serverside-applied",
+          "name": "ecom",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "Sync",
+          "version": "v1"
+        },
+        {
+          "group": "",
+          "hookPhase": "Running",
+          "kind": "Service",
+          "message": "service/ecom serverside-applied",
+          "name": "ecom",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "Sync",
+          "version": "v1"
+        },
+        {
+          "group": "monitoring.coreos.com",
+          "hookPhase": "Running",
+          "kind": "PodMonitor",
+          "message": "podmonitor.monitoring.coreos.com/ecom serverside-applied",
+          "name": "ecom",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "Sync",
+          "version": "v1"
+        },
+        {
+          "group": "argoproj.io",
+          "hookPhase": "Running",
+          "images": [
+            "ghcr.io/mleager/ecom-base@sha256:85aef8f79e4e00f29e1ef16f3659acd07816c07f15cd940c3e7b7e17f34cf889"
+          ],
+          "kind": "Rollout",
+          "message": "rollout.argoproj.io/ecom serverside-applied",
+          "name": "ecom",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "Sync",
+          "version": "v1alpha1"
+        },
+        {
+          "group": "argoproj.io",
+          "hookPhase": "Running",
+          "kind": "AnalysisTemplate",
+          "message": "analysistemplate.argoproj.io/ecom-canary serverside-applied",
+          "name": "ecom-canary",
+          "namespace": "ecom",
+          "status": "Synced",
+          "syncPhase": "Sync",
+          "version": "v1alpha1"
+        }
+      ],
+      "revision": "3b5bd0c7980e03aef1ea5fc99d5ad59fd273ab94",
+      "source": {
+        "helm": {
+          "valueFiles": [
+            "../../envs/production/values.yaml"
+          ]
+        },
+        "path": "deploy/charts/ecom",
+        "repoURL": "git://git-mirror.argocd.svc/lab.git",
+        "targetRevision": "main"
+      }
+    }
+  }
+}

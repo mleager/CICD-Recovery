@@ -31,7 +31,7 @@ There is no `.env` file to fill in. Passwords, keys and connection strings are g
 
 ```bash
 make lab-limits    # once after each reboot
-make lab-up        # about 4 minutes the first time; safe to run again
+make lab-up        # about 4 minutes once images are downloaded; safe to run again
 ```
 
 | Step | What `lab-up` does |

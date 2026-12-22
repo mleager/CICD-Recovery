@@ -2,7 +2,7 @@
 
 A release passes every test, then fails real requests. This project builds the delivery pipeline that catches that on its own: it ships approved image digests through GitOps, exposes each release to a fifth of the traffic first, compares the new pods with the old ones using the application's own metrics, and aborts automatically when the new version is worse. It also shows when rolling back is *not* the answer, because the database has already moved on.
 
-Every incident here is a deliberate simulation in a local kind cluster, and every number below comes from a recorded run. **Status:** milestones 1–10 done, results and documentation in progress ([PROJECT_STATUS.md](docs/PROJECT_STATUS.md)).
+Every incident here is a deliberate simulation in a local kind cluster, and every number below comes from a recorded run. **Status:** complete; all eleven milestones done ([PROJECT_STATUS.md](docs/PROJECT_STATUS.md)).
 
 ![Pipeline from an Ecom-Base release to the cluster and back](docs/images/pipeline.svg)
 
@@ -47,7 +47,7 @@ You need Linux with Docker, kind (the version in [versions.env](versions.env)), 
 
 ```bash
 make lab-limits                              # once after each reboot; asks for sudo
-make lab-up                                  # about 4 minutes; the store, its database, and steady test traffic
+make lab-up                                  # about 4 minutes once images are downloaded; the store, its database, test traffic
 make scenario-run SCENARIO=faulty-release    # about 5 minutes; writes a bundle to evidence/
 make lab-down                                # removes everything
 ```

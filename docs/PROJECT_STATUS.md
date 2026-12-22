@@ -1,6 +1,6 @@
 # Project status
 
-**2026-12-22:** milestones 1–10 are done and merged; milestone 11 (results and presentation) is in progress. Every scenario has three recorded runs that passed their checks. Measurements are in [RESULTS.md](RESULTS.md).
+**2026-12-22:** all eleven milestones are done. Every scenario has three recorded runs that passed their checks. Measurements are in [RESULTS.md](RESULTS.md).
 
 ## Milestones
 
@@ -16,7 +16,7 @@
 | 8 | Deployment events | Done | [PR 17](https://github.com/mleager/CICD-Recovery/pull/17), [PR 22](https://github.com/mleager/CICD-Recovery/pull/22) |
 | 9 | Unsafe migration | Done | [PR 29](https://github.com/mleager/CICD-Recovery/pull/29) |
 | 10 | Expand and contract | Done | [PR 36](https://github.com/mleager/CICD-Recovery/pull/36) |
-| 11 | Results and presentation | In progress: results summary, charts, DEPLOYMENT, RUNBOOK and this page are written; the reviewer walkthrough is next | |
+| 11 | Results and presentation | Done; the reviewer walkthrough passed ([RESULTS](RESULTS.md#milestone-11-reviewer-walkthrough)). The optional FR-046 workflow was not built | |
 
 ## What works
 
@@ -42,5 +42,5 @@
 
 | Item | Why |
 |---|---|
-| FR-046, scenarios in GitHub Actions | A "Could"; decided after the reviewer walkthrough |
+| FR-046, scenarios in GitHub Actions | A "Could". The walkthrough showed a scenario reproduces locally from the README alone, and a run on a GitHub runner would take 15–45 minutes each time |
 | `rollbackWindow`, pausing instead of aborting when only stable fails | Proposed [improvements](RESULTS.md#improvements); each needs an ADR and a run |

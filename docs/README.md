@@ -1,6 +1,6 @@
 # Documentation
 
-**Status:** design accepted (2026-12-11); milestones 1–10 done, milestone 11 in progress ([PROJECT_STATUS.md](PROJECT_STATUS.md)).
+**Status:** design accepted (2026-12-11); all eleven milestones done ([PROJECT_STATUS.md](PROJECT_STATUS.md)).
 
 ## Read in this order
 

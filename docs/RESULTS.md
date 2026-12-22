@@ -404,6 +404,18 @@ Every merge ended with `success`, and no revert PR was opened. The restore had t
 
 **`lab-up` posted a false failure.** Switching the lab to local mode before run 1 upgraded the platform charts while statuses were on; the app was briefly Degraded, `failure` was posted on the last synced commit `fb982bb` at 18:06:33, and `deployment-events` opened revert [PR 30](https://github.com/mleager/CICD-Recovery/pull/30), closed unmerged: merging it would have deployed the unsafe-migration variant. `lab-up` now pauses statuses until the app is healthy, as `lab-reset-db` does; three `lab-up` runs after the fix, across both modes, posted nothing.
 
+## Milestone 11: reviewer walkthrough
+
+Run on 2026-12-22 (UTC) from a fresh clone of `3b5bd0c` in a scratch folder, following only the README, with no GitHub token. The file-watcher limits were already raised, and the tool images were cached from earlier runs.
+
+| Step | Result |
+|---|---|
+| `make lab-down` | Nothing to delete: the previous lab was already gone |
+| `make lab-up` | The lab was up in 197 s, deploying `3b5bd0c` from the in-cluster mirror |
+| `make scenario-run SCENARIO=faulty-release` | [Passed](../evidence/20261222T214541Z-faulty-release/summary.md), 6 of 6 checks: aborted on `canary-error-ratio` 90 s after the canary was ready, 18.6% of requests to the canary, stable 5xx ratio 0 afterwards. 4 min 46 s from start to the evidence |
+
+No step needed anything the README doesn't say. The one correction: setup takes about 4 minutes once the images are downloaded, not on the first run, which also downloads them.
+
 ## Conclusions
 
 - **The canary contained every runtime fault it could see.** Both releases with a ready canary were aborted 90 s after it was ready, with about a fifth of requests exposed, and the failing-health canary never served a request.
